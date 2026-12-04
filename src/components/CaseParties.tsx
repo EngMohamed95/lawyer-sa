@@ -44,11 +44,13 @@ export function partiesOf(c: any): CaseParty[] {
     id: "p1", name: plaintiff, role: "PLAINTIFF",
     isClient: !clientIsDefendant && plaintiff === clientName,
     nationalId: !clientIsDefendant && plaintiff === clientName ? c?.client?.nationalId || "" : "",
+    ...(!clientIsDefendant && plaintiff === clientName && c?.client?.nationality ? { nationality: c.client.nationality } : {}),
   });
   if (defendant) out.push({
     id: "d1", name: defendant, role: "DEFENDANT",
     isClient: clientIsDefendant && defendant === clientName,
     nationalId: clientIsDefendant && defendant === clientName ? c?.client?.nationalId || "" : "",
+    ...(clientIsDefendant && defendant === clientName && c?.client?.nationality ? { nationality: c.client.nationality } : {}),
   });
   // محامي الخصم من الحقل القديم يظهر ممثلاً للطرف الخصم
   const opponent = out.find((p) => !p.isClient);

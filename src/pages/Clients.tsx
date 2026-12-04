@@ -94,7 +94,8 @@ export default function Clients() {
         "الاسم الكامل": c.fullName || "",
         "النوع": c.clientType === "COMPANY" ? "شركة" : "فرد",
         "الهاتف": c.phone || "",
-        "رقم الهوية / الضريبي": c.nationalId || "",
+        "رقم الهوية / الإقامة / الضريبي": c.nationalId || "",
+        "الجنسية": c.nationality || "",
         [`الأتعاب المتوقعة (${currencySymbol})`]: c.totalFees || 0,
         "العنوان": c.address || "",
         "تاريخ الإضافة": c.createdAt ? new Date(c.createdAt).toLocaleDateString("ar-EG") : ""

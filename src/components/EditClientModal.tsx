@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Loader2 } from "lucide-react";
+import { NATIONALITIES } from "../lib/nationalities";
 
 export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { isOpen: boolean, onClose: () => void, onSuccess: () => void, clientData: any }) {
   const [loading, setLoading] = useState(false);
@@ -16,6 +17,7 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
     clientType: "INDIVIDUAL",
     phone: "",
     nationalId: "",
+    nationality: "",
     address: "",
     totalFees: 0,
   });
@@ -27,6 +29,7 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
         clientType: clientData.clientType || "INDIVIDUAL",
         phone: clientData.phone || "",
         nationalId: clientData.nationalId || "",
+        nationality: clientData.nationality || "",
         address: clientData.address || "",
         totalFees: clientData.totalFees || 0,
       });
@@ -96,7 +99,7 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-bold text-ink">{formData.clientType === "COMPANY" ? "الرقم الضريبي" : "رقم الهوية"}</label>
+              <label className="text-sm font-bold text-ink">{formData.clientType === "COMPANY" ? "الرقم الضريبي" : "رقم الهوية / الإقامة"}</label>
               <Input 
                 value={formData.nationalId}
                 onChange={e => setFormData({...formData, nationalId: e.target.value})}
@@ -105,6 +108,22 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
                 className="text-right"
               />
             </div>
+
+            {formData.clientType !== "COMPANY" && (
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-ink">الجنسية</label>
+                <SearchableSelect
+                  className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.nationality}
+                  onChange={e => setFormData({...formData, nationality: e.target.value})}
+                >
+                  <option value="">— اختر الجنسية —</option>
+                  {/* جنسية محفوظة سابقاً وغير موجودة في القائمة تظل ظاهرة */}
+                  {formData.nationality && !NATIONALITIES.includes(formData.nationality) && <option value={formData.nationality}>{formData.nationality}</option>}
+                  {NATIONALITIES.map(n => <option key={n} value={n}>{n}</option>)}
+                </SearchableSelect>
+              </div>
+            )}
 
             <div className="space-y-2">
               <label className="text-sm font-bold text-ink">أتعاب متوقعة ({currencySymbol})</label>
