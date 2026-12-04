@@ -210,7 +210,12 @@ export function printMemoDocument(opts: {
   contentHtml: string;
   profile: OfficeProfile;
   stampUrl?: string | null;
+  /** false = ورقة بدون ترويسة/تذييل (هامش عادي مكانهما). الافتراضي: يظهران */
+  header?: boolean;
+  footer?: boolean;
 }): void {
+  const showHeader = opts.header !== false;
+  const showFooter = opts.footer !== false;
   const w = window.open("", "_blank");
   if (!w) return;
   w.document.write(`<!doctype html>
@@ -236,8 +241,8 @@ export function printMemoDocument(opts: {
 </style>
 </head>
 <body>
-  <div class="lh-header">${renderMemoLetterheadHeader(opts.profile)}</div>
-  <div class="lh-footer">${renderMemoLetterheadFooter(opts.profile, { stampUrl: opts.stampUrl ?? null })}</div>
+  ${showHeader ? `<div class="lh-header">${renderMemoLetterheadHeader(opts.profile)}</div>` : ""}
+  ${showFooter ? `<div class="lh-footer">${renderMemoLetterheadFooter(opts.profile, { stampUrl: opts.stampUrl ?? null })}</div>` : ""}
   <table class="lh-page">
     <thead><tr><td><div id="lh-head-space"></div></td></tr></thead>
     <tfoot><tr><td><div id="lh-foot-space"></div></td></tr></tfoot>
@@ -251,8 +256,10 @@ export function printMemoDocument(opts: {
     window.onload = function () {
       var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
       ready.then(function () {
-        document.getElementById('lh-head-space').style.height = document.querySelector('.lh-header').offsetHeight + 'px';
-        document.getElementById('lh-foot-space').style.height = document.querySelector('.lh-footer').offsetHeight + 'px';
+        // بدون ترويسة/تذييل: هامش 15mm مكانهما (الصفحة بلا هوامش @page)
+        var h = document.querySelector('.lh-header'), f = document.querySelector('.lh-footer');
+        document.getElementById('lh-head-space').style.height = h ? h.offsetHeight + 'px' : '15mm';
+        document.getElementById('lh-foot-space').style.height = f ? f.offsetHeight + 'px' : '15mm';
         setTimeout(function () { window.print(); window.close(); }, 150);
       });
     };

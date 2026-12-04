@@ -372,14 +372,20 @@ export default function SettingsPage() {
     // إعدادات الذكاء الاصطناعي على مستوى المنصة كلها — لمدير المنصة فقط، لا تظهر لأي مكتب
     { id: "ai-platform",   name: "الذكاء الاصطناعي",  icon: <Sparkles size={20} />, hidden: perms.role !== "SUPER_ADMIN" },
   ].filter(t => !(t as { hidden?: boolean }).hidden);
-  const tabs = canManageSettings ? allTabs : allTabs.filter(t => t.id === "security");
+  // باقي فريق المكتب: الأمان + «مطبوعات المكتب» (الترويسة) — الختم والصلاحيات وبقية الإعدادات للمدير
+  const isOfficeMember = perms.role !== "CLIENT" && !!perms.lawyerId && perms.lawyerId !== "ALL";
+  const tabs = canManageSettings
+    ? allTabs
+    : allTabs
+        .filter(t => t.id === "security" || (t.id === "general" && isOfficeMember))
+        .map(t => (t.id === "general" ? { ...t, name: "مطبوعات المكتب" } : t));
 
   return (
     <div className="space-y-6 font-['Tajawal']" dir="rtl">
       <div>
-        <h1 className="text-2xl font-black text-ink">{canManageSettings ? "الإعدادات" : "تغيير كلمة المرور"}</h1>
+        <h1 className="text-2xl font-black text-ink">{canManageSettings || isOfficeMember ? "الإعدادات" : "تغيير كلمة المرور"}</h1>
         <p className="text-gray-500 mt-1 text-sm">
-          {canManageSettings ? "إدارة حسابك وإعدادات الأمان والأنظمة" : "حدّث كلمة مرور حسابك"}
+          {canManageSettings ? "إدارة حسابك وإعدادات الأمان والأنظمة" : isOfficeMember ? "ترويسة مطبوعات المكتب وكلمة مرور حسابك" : "حدّث كلمة مرور حسابك"}
         </p>
       </div>
 

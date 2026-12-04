@@ -13,7 +13,7 @@ import { addDoc, collection, deleteDoc, doc, getDocs, limit, query, updateDoc, w
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import RichTextEditor from "../components/RichTextEditor";
+import RichTextEditor, { type LetterheadVisibility } from "../components/RichTextEditor";
 import MemoAiPanel, { MemoAttachmentsField, type AiAttachment } from "../components/MemoAiPanel";
 import { db } from "../lib/firebase";
 import { usePermissions } from "../lib/usePermissions";
@@ -34,7 +34,11 @@ interface GeneralMemo {
   updatedAt: string;
   createdBy?: string | null;
   createdByName?: string | null;
+  /** ترويسة/تذييل المكتب في الورقة والطباعة (غير موجود = يظهران) */
+  letterhead?: LetterheadVisibility;
 }
+
+const FULL_LETTERHEAD: LetterheadVisibility = { header: true, footer: true };
 
 const selectClass =
   "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
@@ -55,6 +59,7 @@ export default function MemoWriter() {
   const [memoType, setMemoType] = useState("LAWSUIT");
   const [memoBrief, setMemoBrief] = useState("");
   const [memoAttachments, setMemoAttachments] = useState<AiAttachment[]>([]);
+  const [letterhead, setLetterhead] = useState<LetterheadVisibility>(FULL_LETTERHEAD);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -90,6 +95,7 @@ export default function MemoWriter() {
     setMemoType("LAWSUIT");
     setMemoBrief("");
     setMemoAttachments([]);
+    setLetterhead(FULL_LETTERHEAD);
   };
 
   const isDirty = () => !!(memoTitle.trim() || memoContent.trim() || memoBrief.trim());
@@ -109,6 +115,7 @@ export default function MemoWriter() {
     setMemoType(memo.type || "LAWSUIT");
     setMemoBrief(memo.brief || "");
     setMemoAttachments([]);
+    setLetterhead({ ...FULL_LETTERHEAD, ...memo.letterhead });
     setNotice("");
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -132,6 +139,7 @@ export default function MemoWriter() {
       content: memoContent,
       type: memoType,
       brief: memoBrief.trim(),
+      letterhead,
       updatedAt: now,
     };
     try {
@@ -161,9 +169,11 @@ export default function MemoWriter() {
     }
   };
 
-  const printMemo = (title: string, content: string) =>
+  const printMemo = (title: string, content: string, lh: LetterheadVisibility = FULL_LETTERHEAD) =>
     printMemoDocument({
       title,
+      header: lh.header,
+      footer: lh.footer,
       meta: `تاريخ الطباعة: ${new Date().toLocaleDateString("ar-EG")}`,
       contentHtml: content,
       profile: office.officeProfile,
@@ -172,8 +182,9 @@ export default function MemoWriter() {
   const handleSaveAndPrint = async () => {
     const title = memoTitle;
     const content = memoContent;
+    const lh = letterhead;
     if (!(await handleSaveMemo())) return;
-    printMemo(title, content);
+    printMemo(title, content, lh);
   };
 
   const handleDelete = async (memo: GeneralMemo) => {
@@ -247,6 +258,8 @@ export default function MemoWriter() {
                   placeholder="ابدأ الكتابة هنا..."
                   headerHtml={renderMemoLetterheadHeader(office.officeProfile)}
                   footerHtml={renderMemoLetterheadFooter(office.officeProfile)}
+                  letterhead={letterhead}
+                  onLetterheadChange={setLetterhead}
                   fill
                 />
               </div>
@@ -349,7 +362,7 @@ export default function MemoWriter() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => printMemo(memo.title, memo.content)} title="طباعة">
+                      <Button size="sm" variant="ghost" onClick={() => printMemo(memo.title, memo.content, { ...FULL_LETTERHEAD, ...memo.letterhead })} title="طباعة">
                         <Printer className="h-4 w-4" />
                       </Button>
                       {perms.canDelete("memo.manage", ctx) && (

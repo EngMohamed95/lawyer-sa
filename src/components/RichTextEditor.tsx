@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { 
   Bold, Italic, Underline, List, ListOrdered, AlignLeft, 
   AlignCenter, AlignRight, Type, Eraser, Table, Palette, 
-  Grid, Settings2, FolderPlus, ArrowUpDown, Sparkles
+  Grid, Settings2, FolderPlus, ArrowUpDown, Sparkles, PanelTop, PanelBottom
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -16,6 +16,17 @@ interface RichTextEditorProps {
   footerHtml?: string;
   /** يمتدّ المحرر ليملأ ارتفاع الحاوية الأم (الورقة تطول حتى أسفلها) */
   fill?: boolean;
+  /**
+   * زرّا إظهار/إخفاء الترويسة والتذييل في شريط الأدوات (ورقة بدون ترويسة أو تذييل).
+   * الإخفاء هنا للمعاينة — والأم تمرّر نفس الاختيار للطباعة.
+   */
+  letterhead?: LetterheadVisibility;
+  onLetterheadChange?: (v: LetterheadVisibility) => void;
+}
+
+export interface LetterheadVisibility {
+  header: boolean;
+  footer: boolean;
 }
 
 const FONTS = [
@@ -88,8 +99,11 @@ const extractContent = (html: string) => {
   return html;
 };
 
-export default function RichTextEditor({ value, onChange, placeholder, headerHtml, footerHtml, fill = false }: RichTextEditorProps) {
-  const framed = !!(headerHtml || footerHtml);
+export default function RichTextEditor({ value, onChange, placeholder, headerHtml: headerSource, footerHtml: footerSource, fill = false, letterhead, onLetterheadChange }: RichTextEditorProps) {
+  // الورقة تظل بشكلها حتى لو أُخفيت الترويسة والتذييل الاثنين
+  const framed = !!(headerSource || footerSource);
+  const headerHtml = letterhead && !letterhead.header ? undefined : headerSource;
+  const footerHtml = letterhead && !letterhead.footer ? undefined : footerSource;
   const editorRef = useRef<HTMLDivElement>(null);
   const [borderStyle, setBorderStyle] = useState<'none' | 'solid' | 'double' | 'gold'>('none');
   const [showTableModal, setShowTableModal] = useState(false);
@@ -468,6 +482,26 @@ export default function RichTextEditor({ value, onChange, placeholder, headerHtm
             <Eraser size={15} />
           </Button>
         </div>
+
+        {/* الترويسة والتذييل: ورقة رسمية أو ورقة بيضاء بدونهما (يظهر الاختيار في الطباعة أيضاً) */}
+        {letterhead && onLetterheadChange && (headerSource || footerSource) && (
+          <div className="flex bg-surface border rounded-xl p-0.5 shadow-sm shrink-0">
+            {([["header", "الترويسة", PanelTop], ["footer", "التذييل", PanelBottom]] as const).map(([key, label, Icon]) => (
+              <Button
+                key={key}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={letterhead[key]}
+                className={`h-8 px-2 gap-1 text-xs font-bold ${letterhead[key] ? "bg-blue-50 text-blue-800 hover:bg-blue-100" : "text-gray-400 line-through hover:bg-gray-100"}`}
+                onClick={() => onLetterheadChange({ ...letterhead, [key]: !letterhead[key] })}
+                title={letterhead[key] ? `إخفاء ${label} من الورقة والطباعة` : `إظهار ${label}`}
+              >
+                <Icon size={14} /> {label}
+              </Button>
+            ))}
+          </div>
+        )}
 
       </div>
 

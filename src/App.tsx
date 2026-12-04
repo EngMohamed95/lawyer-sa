@@ -341,8 +341,9 @@ function UserMenu({ userName, roleName }: { userName: string; roleName: string }
   const perms = usePermissions();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  // الإعدادات الكاملة لمدير المكتب ومدير المنصة؛ غيرهما يرى تغيير كلمة المرور فقط
-  const canManageSettings = perms.role === "LAWYER" || perms.role === "SUPER_ADMIN";
+  // الإعدادات الكاملة لمدير المكتب ومدير المنصة؛ فريق المكتب: مطبوعات المكتب + كلمة المرور؛ العميل: كلمة المرور
+  const canManageSettings = perms.role === "LAWYER" || perms.role === "SUPER_ADMIN"
+    || (perms.role !== "CLIENT" && !!perms.lawyerId && perms.lawyerId !== "ALL");
 
   useEffect(() => {
     if (!open) return;

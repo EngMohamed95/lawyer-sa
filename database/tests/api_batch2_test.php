@@ -348,5 +348,16 @@ check('طلب اشتراك باسم مكتب ثاني وحالة «مقبول» 
 check('مكتب ما ينشئ إعدادات مكتب ثاني قبله ← 403', $s($w('A', 'set', 'office_settings/ownerB', ['lawyerId' => 'ownerA', 'officeProfile' => ['name' => 'مزوّر']])) === 403);
 check('… ولا بـ lawyerId المكتب الثاني', $s($w('A', 'set', 'office_settings/ownerB', ['lawyerId' => 'ownerB'])) === 403);
 check('المكتب ينشئ إعداداته', $s($w('B', 'set', 'office_settings/ownerB', ['lawyerId' => 'ownerB', 'officeProfile' => ['name' => 'مكتب ب']])) === 200);
+// مطبوعات المكتب لكل الفريق — الختم والصلاحيات للمدير وحده
+check('عضو الفريق ينشئ ترويسة مكتبه', $s($w('SA', 'set', 'office_settings/ownerA', ['lawyerId' => 'ownerA', 'officeProfile' => ['name' => 'مكتب أ'], 'updatedBy' => 'secA'])) === 200);
+check('المدير يضيف الختم', $s($w('A', 'update', 'office_settings/ownerA', ['officialStampUrl' => 'https://x/stamp.png'])) === 200);
+check('عضو الفريق يعدّل الترويسة', $s($w('SA', 'update', 'office_settings/ownerA', ['officeProfile' => ['name' => 'مكتب أ للمحاماة', 'phone' => '0500'], 'updatedAt' => 'x'])) === 200
+    && ($col("SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.officeProfile.name')) FROM docs WHERE collection = 'office_settings' AND id = 'ownerA'") === 'مكتب أ للمحاماة'));
+check('… لكن ما يغيّر الختم', $s($w('SA', 'update', 'office_settings/ownerA', ['officialStampUrl' => 'https://evil/stamp.png'])) === 403);
+check('… ولا يمنح نفسه صلاحيات', $s($w('SA', 'update', 'office_settings/ownerA', ['permissionOverrides' => ['SECRETARY' => ['finance.manage' => 'VIEW']]])) === 403);
+check('… ولا يمسح الختم بالاستبدال الكامل', $s($w('SA', 'set', 'office_settings/ownerA', ['lawyerId' => 'ownerA', 'officeProfile' => ['name' => 'ب']])) === 403
+    && ($col("SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.officialStampUrl')) FROM docs WHERE collection = 'office_settings' AND id = 'ownerA'") === 'https://x/stamp.png'));
+check('… ولا يعدّل ترويسة مكتب ثاني', $s($w('SA', 'update', 'office_settings/ownerB', ['officeProfile' => ['name' => 'مزوّر']])) === 403);
+check('… ولا يحذف الإعدادات', $s($w('SA', 'delete', 'office_settings/ownerA')) === 403);
 
 harness_finish();
