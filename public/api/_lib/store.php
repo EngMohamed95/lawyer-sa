@@ -28,7 +28,8 @@ require_once __DIR__ . '/access.php';
  *   ownerField  حقل صاحب السجل لـ read/delete 'owner' (createdBy، ownerId، userId)
  *   ownerTenant صاحب السجل يشوفه بس داخل مكتبه الحالي (محادثات المساعد)
  *   tenantPrefix المستند {مكتبي}_* يُقرأ بالمعرّف (عدّاد استهلاك الذكاء)
- *   memberFields مع write 'owner': حقول يقدر باقي فريق المكتب يغيّرها (والباقي للمدير وحده)
+ *   memberFields مع write 'owner': حقول يقدر باقي فريق المكتب يغيّرها (والباقي للمدير وحده)،
+ *     بشرط إن المدير منح دورهم memberPermission في permissionOverrides بنفس المستند
  */
 const STORE_ROOTS = [
     'cases' => ['delete' => 'hard', 'assigned' => true],
@@ -41,9 +42,9 @@ const STORE_ROOTS = [
     'custom_templates' => [], 'general_memos' => [],
     'notifications' => ['self' => 'userId'],
     'notification_preferences' => ['self' => 'userId'],
-    // ترويسة المطبوعات (officeProfile) لكل الفريق؛ الختم وتجاوزات الصلاحيات للمدير وحده
+    // ترويسة المطبوعات (officeProfile) لمن منحه المدير «print.manage»؛ الختم وتجاوزات الصلاحيات للمدير وحده
     'office_settings' => ['write' => 'owner', 'delete' => 'super', 'tenantId' => true,
-        'memberFields' => ['officeProfile', 'lawyerId', 'updatedAt', 'updatedBy']],
+        'memberFields' => ['officeProfile', 'lawyerId', 'updatedAt', 'updatedBy'], 'memberPermission' => 'print.manage'],
     'client_portal_accounts' => ['write' => 'owner', 'delete' => 'hard'],
     'auditLogs' => ['write' => 'append', 'delete' => 'never'],
     'documents_access_log' => ['write' => 'append', 'delete' => 'never'],
@@ -64,7 +65,7 @@ const STORE_ROOTS = [
 function store_policy(string $root): array {
     return (STORE_ROOTS[$root] ?? []) + ['read' => 'tenant', 'write' => 'member', 'delete' => 'soft', 'assigned' => false,
         'self' => null, 'tenantId' => false, 'ownerField' => null, 'ownerTenant' => false, 'tenantPrefix' => false,
-        'memberFields' => []];
+        'memberFields' => [], 'memberPermission' => ''];
 }
 
 /** زائر بلا دخول — يُسمح له فقط بقراءة 'public' وإنشاء 'publicCreate' */
@@ -641,11 +642,14 @@ function store_apply(array $u, array $op): void {
                 // مدير المكتب، ولمكتبه (ولو السجل موجود: لازم يكون لمكتبه أصلاً)
                 if ($newTenant !== $tenant || ($existing !== null && $existing['lawyer_id'] !== $tenant)) store_forbidden();
                 if (!is_office_owner($u)) {
-                    // باقي الفريق: الحقول المسموحة لهم بس (ترويسة المطبوعات) — الختم والصلاحيات للمدير
+                    // باقي الفريق: بس لو المدير منح دورهم الصلاحية (مفتاح في تبويب الصلاحيات، محفوظ في نفس
+                    // المستند)، وبس الحقول المسموحة (ترويسة المطبوعات) — الختم والصلاحيات للمدير وحده
                     require_once __DIR__ . '/store_rules.php';
-                    $before = $existing !== null ? $existing['data'] : new stdClass();
-                    if ($pol['memberFields'] === [] || !office_writable($u)
-                        || array_diff(rule_changed_keys($before, $new), $pol['memberFields'])) store_forbidden();
+                    $perm = (string) $pol['memberPermission'];
+                    $granted = $existing !== null && $perm !== ''
+                        && (($existing['data']->permissionOverrides->{(string) $u['role']}->{$perm} ?? null) === 'FULL');
+                    if (!$granted || $pol['memberFields'] === [] || !office_writable($u)
+                        || array_diff(rule_changed_keys($existing['data'], $new), $pol['memberFields'])) store_forbidden();
                 }
             } elseif ($existing === null) {
                 if (!can_create($u, $newTenant)) store_forbidden();

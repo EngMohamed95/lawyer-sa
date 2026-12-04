@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useSyncExternalStore } from "react";
-import { doc, getDoc, setDoc } from "@/lib/store";
+import { doc, getDoc, setDoc, writeBatch } from "@/lib/store";
 import { db } from "./firebase";
 import type { Role } from "./roles";
 import { setOverrideResolver, type Permission, type Scope } from "./permissions";
@@ -123,6 +123,21 @@ export const OVERRIDABLE: OverridableToggle[] = [
     offScope: "FULL",
     defaultOn: false,
   },
+  // مطبوعات المكتب (الترويسة): المدير يقرر مين من الفريق يعدّلها — السيرفر يتحقق من نفس المفتاح
+  // (public/api/_lib/store.php: memberPermission). الختم الرسمي يظل للمدير وحده.
+  ...(([
+    ["PARTNER", "الشركاء"], ["OFFICE_LAWYER", "المحامين"], ["CONSULTANT", "المستشارين"],
+    ["SECRETARY", "السكرتارية"], ["ACCOUNTANT", "المحاسبين"], ["TRAINEE", "المتدربين"],
+  ] as const).map(([role, plural]): OverridableToggle => ({
+    id: `print-${role.toLowerCase()}`,
+    role,
+    permission: "print.manage",
+    label: `السماح لـ${plural} بتعديل مطبوعات المكتب`,
+    description: "تعديل ترويسة المذكرات والمطبوعات (اسم المكتب، الشعار، الهواتف، العنوان). الختم الرسمي يظل لمدير المكتب.",
+    onScope: "FULL",
+    offScope: "NONE",
+    defaultOn: false,
+  }))),
 ];
 
 // ===== مخزن بسيط قابل للاشتراك (بلا Context Provider) =====
@@ -241,16 +256,13 @@ export async function savePermissionOverrides(
   userId: string | null,
 ): Promise<void> {
   const clean = sanitize(overrides);
-  await setDoc(
-    doc(db, "office_settings", lawyerId),
-    {
-      lawyerId,
-      permissionOverrides: clean,
-      updatedAt: new Date().toISOString(),
-      updatedBy: userId ?? null,
-    },
-    { merge: true },
-  );
+  const ref = doc(db, "office_settings", lawyerId);
+  // setDoc مع merge يدمج الخرائط دمجاً عميقاً — فالمفتاح المطفأ (المحذوف من الخريطة) كان يظل
+  // محفوظاً بقيمته القديمة. update يستبدل الحقل كاملاً. الدفعة الواحدة تنشئ المستند لو ما وُجد.
+  const batch = writeBatch(db);
+  batch.set(ref, { lawyerId, updatedAt: new Date().toISOString(), updatedBy: userId ?? null }, { merge: true });
+  batch.update(ref, { permissionOverrides: clean });
+  await batch.commit();
   state = { ...state, permissionOverrides: clean };
   emit();
 }

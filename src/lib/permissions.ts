@@ -100,7 +100,9 @@ export type Permission =
   | "audit.view"
   | "recyclebin.manage"
   | "platform.manage"
-  | "appointment.manage";
+  | "appointment.manage"
+  /** تعديل ترويسة مطبوعات المكتب — للمدير، ويمنحها لأدوار أخرى من تبويب الصلاحيات */
+  | "print.manage";
 
 type Matrix = Record<Permission, Record<Role, Scope>>;
 
@@ -155,6 +157,11 @@ export const PERMISSION_MATRIX: Matrix = {
   "report.view": {
     LAWYER: "FULL", PARTNER: "FULL", OFFICE_LAWYER: "OWN", CONSULTANT: "OWN",
     SECRETARY: "LIMITED", ACCOUNTANT: "FINANCIAL", CLIENT: "OWN", TRAINEE: "OWN",
+    SUPER_ADMIN: "NONE",
+  },
+  "print.manage": {
+    LAWYER: "FULL", PARTNER: "NONE", OFFICE_LAWYER: "NONE", CONSULTANT: "NONE",
+    SECRETARY: "NONE", ACCOUNTANT: "NONE", CLIENT: "NONE", TRAINEE: "NONE",
     SUPER_ADMIN: "NONE",
   },
   "settings.manage": {
@@ -375,6 +382,7 @@ export const PERMISSION_LABELS_AR: Record<Permission, string> = {
   "invoice.manage": "الفواتير",
   "report.view": "التقارير",
   "settings.manage": "الإعدادات",
+  "print.manage": "مطبوعات المكتب",
   "memo.manage": "المذكرات واللوائح",
   "client.manage": "إدارة العملاء",
   "task.manage": "إدارة المهام",

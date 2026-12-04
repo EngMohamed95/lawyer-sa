@@ -13,9 +13,8 @@ import LetterheadPaper from "./LetterheadPaper";
 export default function OfficeProfileCard() {
   const perms = usePermissions();
   const office = useOfficeSettings();
-  // ترويسة المطبوعات لكل فريق المكتب (السيرفر يسمح لهم بـ officeProfile وحده — الختم والصلاحيات للمدير)
-  const canManage = perms.can("settings.manage")
-    || (perms.role !== "CLIENT" && perms.role !== "SUPER_ADMIN" && !!perms.lawyerId && perms.lawyerId !== "ALL");
+  // المدير، ومن منحه المدير «مطبوعات المكتب» من تبويب الصلاحيات (السيرفر يسمح لهم بـ officeProfile وحده)
+  const canManage = perms.can("settings.manage") || (perms.can("print.manage") && perms.role !== "SUPER_ADMIN");
   const logoRef = useRef<HTMLInputElement>(null);
 
   const [profile, setProfile] = useState<OfficeProfile>(office.officeProfile);

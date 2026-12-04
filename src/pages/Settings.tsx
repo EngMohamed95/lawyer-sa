@@ -372,8 +372,8 @@ export default function SettingsPage() {
     // إعدادات الذكاء الاصطناعي على مستوى المنصة كلها — لمدير المنصة فقط، لا تظهر لأي مكتب
     { id: "ai-platform",   name: "الذكاء الاصطناعي",  icon: <Sparkles size={20} />, hidden: perms.role !== "SUPER_ADMIN" },
   ].filter(t => !(t as { hidden?: boolean }).hidden);
-  // باقي فريق المكتب: الأمان + «مطبوعات المكتب» (الترويسة) — الختم والصلاحيات وبقية الإعدادات للمدير
-  const isOfficeMember = perms.role !== "CLIENT" && !!perms.lawyerId && perms.lawyerId !== "ALL";
+  // باقي الفريق: الأمان، و«مطبوعات المكتب» لمن منحه المدير الصلاحية — الختم والصلاحيات وبقية الإعدادات للمدير
+  const isOfficeMember = perms.can("print.manage") && perms.role !== "CLIENT" && !!perms.lawyerId && perms.lawyerId !== "ALL";
   const tabs = canManageSettings
     ? allTabs
     : allTabs
