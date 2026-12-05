@@ -173,7 +173,8 @@ export default function PlanPicker({
       {error && <div role="alert" className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {plans.map((plan, i) => {
-          const price = priceFor(plan, currency);
+          // الباقة المتاحة للدفع الإلكتروني تُعرض بالريال — نفس المبلغ اللي يُخصم عند ميسر
+          const price = payable(plan) ? { amount: plan.prices.SAR, currency: "SAR" as Currency } : priceFor(plan, currency);
           const featured = plans.length >= 3 && i === 1;
           return (
             <div
