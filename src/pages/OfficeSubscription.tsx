@@ -78,7 +78,9 @@ export default function OfficeSubscription() {
 
       <div>
         <h2 className="mb-1 text-lg font-bold text-ink">التجديد أو الترقية</h2>
-        <p className="mb-4 text-xs text-gray-500">الدفع قبل انتهاء اشتراكك المدفوع يُضاف فوق المدة المتبقية — ما تخسر أي يوم.</p>
+        <p className="mb-4 text-xs text-gray-500">
+          تجديد نفس باقتك قبل انتهائها يُضاف فوق المدة المتبقية — ما تخسر أي يوم. أما الانتقال لباقة أخرى فيبدأ مدة جديدة من يوم الدفع.
+        </p>
         <PlanPicker
           requester={{ uid: officeId, name: office.name || "", email: office.email || "", phone: office.phone || "" }}
           currency={currencyForCountry(office.country)}

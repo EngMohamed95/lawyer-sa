@@ -136,9 +136,13 @@ function route_billing_checkout(): void {
 function billing_sync(string $ref): ?array {
     $row = q_one('SELECT * FROM billing_payments WHERE id = ?', [$ref]);
     if ($row === null || $row['applied_at'] !== null || $row['invoice_id'] === null || !billing_enabled()) return $row;
-    // ما نكرر السؤال لميسر أكثر من مرة كل 3 ثوانٍ لنفس الدفعة (صفحة الرجوع تسأل بشكل متكرر)
-    if ($row['checked_at'] !== null && strtotime($row['checked_at'] . ' UTC') > time() - 3) return $row;
-    q('UPDATE billing_payments SET checked_at = ? WHERE id = ?', [utc_now(), $ref]);
+    // حالة نهائية، أو فاتورة أقدم من يومين (صلاحيتها يوم) ← ما نسأل ميسر مرة ثانية
+    if (in_array($row['status'], ['expired', 'canceled', 'voided', 'refunded', 'failed'], true)
+        || strtotime($row['created_at'] . ' UTC') < time() - 2 * 86400) return $row;
+    // سؤال واحد لميسر كل 3 ثوانٍ لنفس الدفعة — حجز ذرّي (الطلبات المتوازية ما تتجاوزه)
+    $claimed = q('UPDATE billing_payments SET checked_at = ? WHERE id = ? AND (checked_at IS NULL OR checked_at < ?)',
+        [utc_now(), $ref, utc_now(-3)])->rowCount();
+    if ($claimed !== 1) return $row;
 
     [$st, $inv] = moyasar_call('GET', '/invoices/' . rawurlencode((string) $row['invoice_id']));
     if ($st !== 200) { error_log("billing: جلب الفاتورة {$row['invoice_id']} فشل ($st)"); return $row; }
@@ -183,9 +187,11 @@ function billing_apply(string $ref, ?string $paymentId): void {
         }
         $plan = json_decode((string) $row['plan'], true) ?: [];
         $data = $owner['data'];
-        // يمدّد فوق الاشتراك المدفوع الساري (التجديد المبكر ما يضيّع أيام)، والتجربة تنتهي بالدفع
+        // تجديد نفس الباقة قبل انتهائها يمدّد فوق المدة المتبقية (ما تضيع أيام). تغيير الباقة يبدأ مدة
+        // جديدة من اليوم — وإلا شهر من باقة أعلى يرقّي ما تبقى من سنة باقة أرخص. والتجربة تنتهي بالدفع.
         $currentEnd = is_string($data->subscriptionExpiry ?? null) ? strtotime($data->subscriptionExpiry) : false;
-        $extend = ($data->subscriptionBilling ?? '') !== 'trial' && $currentEnd !== false && $currentEnd > time();
+        $samePlan = ($data->planId ?? null) === ($plan['id'] ?? $row['plan_id']);
+        $extend = $samePlan && ($data->subscriptionBilling ?? '') !== 'trial' && $currentEnd !== false && $currentEnd > time();
         $start = $extend ? $currentEnd : time();
         $expiry = gmdate('Y-m-d\TH:i:s', $start + billing_duration_days($plan) * 86400) . '.000Z';
         $iso = fn(int $t) => gmdate('Y-m-d\TH:i:s', $t) . '.000Z';
@@ -210,7 +216,9 @@ function billing_apply(string $ref, ?string $paymentId): void {
             'approvedAt' => $iso(time()), 'subscriptionExpiry' => $expiry,
             'paymentRef' => $ref, 'invoiceId' => (string) $row['invoice_id'], 'paymentId' => $paymentId,
         ];
-        q("INSERT IGNORE INTO docs (collection, parent_path, id, data) VALUES ('subscriptionRequests', '', ?, ?)",
+        // يكتب فوق أي مستند بنفس المعرّف (لو أحد زرعه مسبقاً بالمرجع) — السجل الرسمي من السيرفر فقط
+        q("INSERT INTO docs (collection, parent_path, id, data) VALUES ('subscriptionRequests', '', ?, ?)
+           ON DUPLICATE KEY UPDATE data = VALUES(data)",
             ['moyasar-' . $ref, json_encode($record, JSON_UNESCAPED_UNICODE)]);
         q("UPDATE billing_payments SET status = 'paid', paid_at = ?, applied_at = ?, payment_id = ?, subscription_expiry = ? WHERE id = ?",
             [$now, $now, $paymentId, $expiry, $ref]);

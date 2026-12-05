@@ -38,6 +38,7 @@ $plan = fn(string $id, array $over) => $pdo->prepare("INSERT INTO docs (collecti
     ->execute([$id, json_encode($over + ['name' => $id, 'tier' => 'PROFESSIONAL', 'billing' => 'monthly', 'durationDays' => 30, 'active' => true,
         'prices' => ['SAR' => 299, 'EGP' => 0, 'USD' => 0]])]);
 $plan('pro', ['name' => 'الباقة الاحترافية']);
+$plan('premium', ['name' => 'باقة الشركات', 'tier' => 'PREMIUM', 'prices' => ['SAR' => 499, 'EGP' => 0, 'USD' => 0]]);
 $plan('free', ['prices' => ['SAR' => 0, 'EGP' => 500, 'USD' => 0]]);
 $plan('off', ['onlinePayment' => false]);
 $plan('inactive', ['active' => false]);
@@ -135,6 +136,21 @@ check('تجديد قبل الانتهاء يمدّد فوق الاشتراك ا�
 check('… وإشعارات متزامنة فعّلت مرة واحدة', (int) $col("SELECT COUNT(*) FROM docs WHERE collection = 'subscriptionRequests'") === 2
     && (int) $col('SELECT COUNT(*) FROM billing_payments WHERE applied_at IS NOT NULL') === 2);
 
+echo "تغيير الباقة\n";
+[, $r4] = $checkout('A', 'premium');
+$ref4 = (string) ($r4['ref'] ?? '');
+// المالك يزرع سجلاً مزيّفاً بمعرّف سجل الدفع قبل ما يدفع (المسار العام لطلبات الاشتراك)
+call('POST', 'data/write', ['ops' => [['op' => 'create', 'path' => "subscriptionRequests/moyasar-$ref4", 'data' => ['amount' => 999999, 'planName' => 'مزيّف']]]], 'A');
+$control('pay', $invoiceOf($ref4));
+$resetThrottle();
+call('POST', 'billing/verify', ['ref' => $ref4], 'A');
+$o4 = $owner();
+check('ثغرة: شهر من باقة أعلى ما يرقّي باقي السنة — تبدأ مدة جديدة من اليوم', ($o4['plan'] ?? '') === 'PREMIUM'
+    && abs(strtotime((string) ($o4['subscriptionExpiry'] ?? '')) - (time() + 30 * 86400)) < 120, $o4['subscriptionExpiry'] ?? null);
+$rec4 = json_decode((string) $col("SELECT data FROM docs WHERE collection = 'subscriptionRequests' AND id = ?", ["moyasar-$ref4"]), true);
+check('ثغرة: سجل مزروع مسبقاً بمعرّف الدفعة ← يُستبدل بالسجل الحقيقي', ($rec4['amount'] ?? 0) == 499 && ($rec4['source'] ?? '') === 'moyasar', $rec4);
+$exp2 = strtotime((string) ($o4['subscriptionExpiry'] ?? ''));
+
 echo "فاتورة منتهية ومرجع مجهول\n";
 [, $r3] = $checkout('A', 'pro');
 $ref3 = (string) ($r3['ref'] ?? '');
@@ -146,10 +162,10 @@ check('إشعار بمرجع مجهول ← 200 بدون أي أثر', $notify(s
 
 echo "سجل المدفوعات\n";
 [$s, $r] = call('GET', 'billing/payments', null, 'A');
-check('المالك يشوف مدفوعات مكتبه', $s === 200 && count($r['payments'] ?? []) === 3 && !isset($r['payments'][0]['office']), [$s, count($r['payments'] ?? [])]);
+check('المالك يشوف مدفوعات مكتبه', $s === 200 && count($r['payments'] ?? []) === 4 && !isset($r['payments'][0]['office']), [$s, count($r['payments'] ?? [])]);
 check('مكتب ثاني ما يشوفها', count(call('GET', 'billing/payments', null, 'B')[1]['payments'] ?? [-1]) === 0);
 check('عضو الفريق ← 403', call('GET', 'billing/payments', null, 'SA')[0] === 403);
 [$s, $r] = call('GET', 'billing/payments', null, 'AD');
-check('مدير المنصة يشوف الكل مع المكتب', $s === 200 && count($r['payments'] ?? []) === 3 && ($r['payments'][0]['office']['email'] ?? '') === 'a@t.l', $r['payments'][0] ?? null);
+check('مدير المنصة يشوف الكل مع المكتب', $s === 200 && count($r['payments'] ?? []) === 4 && ($r['payments'][0]['office']['email'] ?? '') === 'a@t.l', $r['payments'][0] ?? null);
 
 harness_finish();
