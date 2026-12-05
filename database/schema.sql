@@ -177,6 +177,32 @@ CREATE TABLE IF NOT EXISTS file_access_log (
   KEY ix_access_file (file_id, user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- مدفوعات الاشتراكات عبر ميسر (فاتورة لكل محاولة دفع). السعر والمدة لقطة من الباقة وقت الطلب،
+-- والتفعيل يحصل مرة وحدة (applied_at) بعد ما يتأكد السيرفر من ميسر إن الفاتورة مدفوعة بنفس المبلغ.
+CREATE TABLE IF NOT EXISTS billing_payments (
+  id           CHAR(32)     NOT NULL,
+  tenant       VARCHAR(64)  NOT NULL,
+  user_id      VARCHAR(64)  NOT NULL,
+  plan_id      VARCHAR(64)  NOT NULL,
+  plan         JSON         NOT NULL,
+  amount       INT          NOT NULL,
+  currency     CHAR(3)      NOT NULL,
+  provider     VARCHAR(16)  NOT NULL DEFAULT 'moyasar',
+  invoice_id   VARCHAR(64)  NULL,
+  invoice_url  VARCHAR(500) NULL,
+  status       VARCHAR(16)  NOT NULL DEFAULT 'initiated',
+  payment_id   VARCHAR(64)  NULL,
+  subscription_expiry VARCHAR(40) NULL,
+  checked_at   DATETIME     NULL,
+  paid_at      DATETIME     NULL,
+  applied_at   DATETIME     NULL,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY ux_billing_invoice (invoice_id),
+  KEY ix_billing_tenant (tenant, created_at),
+  KEY ix_billing_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- تخزين مؤقت صغير (مثل توكن وصول حساب الخدمة) — بدل ملفات مؤقتة على استضافة مشتركة.
 CREATE TABLE IF NOT EXISTS app_cache (
   k          VARCHAR(128) NOT NULL,

@@ -89,6 +89,7 @@ jobs:
           DB_PASS: ${{ secrets.MYSQL_PASSWORD }}
           APP_URL: ${{ secrets.APP_URL }}
           FILES_KEY: ${{ secrets.FILES_ENCRYPTION_KEY }}
+          MOYASAR_KEY: ${{ secrets.MOYASAR_SECRET_KEY }}
         run: |
           set -e
           rm -rf release
@@ -157,6 +158,17 @@ jobs:
             echo "❌ أضف FILES_ENCRYPTION_KEY إلى GitHub Secrets (32 بايت base64 — الملف KEYS_FOR_GITHUB.txt محلياً)"
             exit 1
           fi
+          # الدفع الإلكتروني (ميسر) اختياري: بدون المفتاح السري يظل مطفأ وطلب الاشتراك اليدوي شغال
+          MOYASAR_LINE=""
+          if [ -n "$MOYASAR_KEY" ]; then
+            if ! printf '%s' "$MOYASAR_KEY" | grep -Eq '^sk_(test|live)_[A-Za-z0-9]+$'; then
+              echo "❌ MOYASAR_SECRET_KEY لازم يكون المفتاح السري (sk_test_... أو sk_live_...)"; exit 1
+            fi
+            MOYASAR_LINE="  'moyasar_secret_key' => '$MOYASAR_KEY',"
+            echo "الدفع الإلكتروني عبر ميسر: مفعّل ($(printf '%s' "$MOYASAR_KEY" | cut -d_ -f2))"
+          else
+            echo "تنبيه: لا يوجد MOYASAR_SECRET_KEY — الدفع الإلكتروني مطفأ"
+          fi
           b64() { printf '%s' "$1" | base64 -w0; }
           {
             echo "<?php"
@@ -171,6 +183,7 @@ jobs:
             echo "  'rotate_firebase_passwords' => true,"
             echo "  'cookie_secure' => true,"
             echo "  'files_key' => '$FILES_KEY',"
+            if [ -n "$MOYASAR_LINE" ]; then echo "$MOYASAR_LINE"; fi
             echo "];"
           } > release/db-config.php
           echo "أُضيف إعداد قاعدة MySQL."

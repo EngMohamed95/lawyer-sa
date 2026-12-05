@@ -29,6 +29,10 @@ type Request = {
   approvedAt?: string;
   linkedUserId?: string;
   subscriptionExpiry?: string;
+  /** عملة المبلغ (دفع ميسر بالريال) — السجلات القديمة بلا عملة = جنيه */
+  currency?: string;
+  /** moyasar = دفع إلكتروني فعّل الاشتراك تلقائياً */
+  source?: string;
 };
 
 const STATUS_LABELS: Record<Request["status"], { label: string; color: string; icon: React.ReactNode }> = {
@@ -53,7 +57,8 @@ function periodStart(p: Period): number {
   return 0;
 }
 
-const money = (n: number) => `${fmtNum(Math.round(n * 100) / 100)} ج.م`;
+const CURRENCY_SYMBOLS: Record<string, string> = { EGP: "ج.م", SAR: "ر.س", USD: "$" };
+const money = (n: number, currency = "EGP") => `${fmtNum(Math.round(n * 100) / 100)} ${CURRENCY_SYMBOLS[currency] || currency}`;
 const refOf = (r: Request) => `SUB-${r.id.slice(0, 8).toUpperCase()}`;
 const selectClass = "flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-sm";
 
@@ -318,7 +323,7 @@ export default function SubscriptionRequests() {
                         <span className="rounded-full border border-edge-2/30 px-2.5 py-0.5 text-xs text-ink-2">{r.planName || r.plan}</span>
                         <p className="mt-1 text-xs text-slate-400">{r.billing === "annual" ? "سنوي" : "شهري"}</p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-bold tabular-nums">{money(amountOf(r))}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-bold tabular-nums">{money(amountOf(r), r.currency)}{r.source === "moyasar" && <span className="mr-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">ميسر</span>}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${st.color}`}>{st.icon} {st.label}</span>
                         {r.status === "approved" && r.subscriptionExpiry && (
@@ -353,7 +358,7 @@ export default function SubscriptionRequests() {
         <AdminModal title="تفعيل الاشتراك" onClose={() => setApproveModal(null)}>
           <div className="mb-6 space-y-2 rounded-2xl bg-slate-50 p-4 text-sm">
             <p className="flex items-center gap-2"><User size={14} className="text-ink-2" /><strong>{approveModal.name}</strong></p>
-            <p className="flex items-center gap-2"><CreditCard size={14} className="text-ink-2" />{approveModal.planName} — {money(amountOf(approveModal))} / {approveModal.billing === "annual" ? "سنة" : "شهر"}</p>
+            <p className="flex items-center gap-2"><CreditCard size={14} className="text-ink-2" />{approveModal.planName} — {money(amountOf(approveModal), approveModal.currency)} / {approveModal.billing === "annual" ? "سنة" : "شهر"}</p>
           </div>
           <div className="mb-6">
             <label className="mb-2 block text-sm font-bold text-gray-700">البريد الإلكتروني للحساب في النظام</label>

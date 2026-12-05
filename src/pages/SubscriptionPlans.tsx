@@ -4,7 +4,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Globe, Hourglass, Layers, Loader2, Pencil, Plus, RefreshCw, Sparkles, Tag } from "lucide-react";
+import { CheckCircle2, CreditCard, Globe, Hourglass, Layers, Loader2, Pencil, Plus, RefreshCw, Sparkles, Tag } from "lucide-react";
+import { getBillingConfig, type BillingConfig } from "../lib/subscriptionBilling";
 import { Input } from "../components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AdminHeader, AdminModal, AdminStat, HeaderButton, adminPanel, fmtNum } from "../components/admin/AdminUi";
@@ -16,7 +17,7 @@ import {
 
 const emptyPlan = (order: number): SubscriptionPlan => ({
   id: "", name: "", nameEn: "", tier: "BASIC", billing: "monthly", durationDays: 30,
-  quotas: { cases: 0, clients: 0, team: 0, ai: 0 }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, order,
+  quotas: { cases: 0, clients: 0, team: 0, ai: 0 }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, onlinePayment: true, order,
 });
 
 const label = "text-xs font-bold text-slate-600";
@@ -28,6 +29,7 @@ export default function SubscriptionPlans() {
   const [editing, setEditing] = useState<{ plan: SubscriptionPlan; isNew: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [billing, setBilling] = useState<BillingConfig | null>(null);
 
   const refresh = async () => {
     setLoading(true);
@@ -44,7 +46,7 @@ export default function SubscriptionPlans() {
     }
   };
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); void getBillingConfig().then(setBilling); }, []);
 
   const seed = async () => {
     setSaving(true);
@@ -103,6 +105,19 @@ export default function SubscriptionPlans() {
         <AdminStat title="الأسعار المسجلة للعملات" value={fmtNum(pricesCount)} icon={<Globe size={22} />} iconClass="bg-cyan-100/70 text-cyan-600" />
       </div>
 
+      {/* حالة الربط مع ميسر — المفتاح السري على السيرفر فقط (GitHub Secrets: MOYASAR_SECRET_KEY) */}
+      {billing && (
+        <div className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 text-sm ${billing.enabled ? (billing.mode === "live" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800") : "border-slate-200 bg-slate-50 text-slate-600"}`}>
+          <CreditCard size={18} className="shrink-0" />
+          <span className="font-bold">الدفع الإلكتروني (ميسر):</span>
+          {billing.enabled
+            ? billing.mode === "live"
+              ? <span>مفعّل — مدفوعات حقيقية. الباقات المعلَّم عليها «دفع إلكتروني» تظهر لها زر «ادفع الآن» عند المكاتب.</span>
+              : <span>مفعّل بوضع الاختبار — بطاقات ميسر التجريبية فقط، لا تُحصَّل أموال. بدّل المفتاح بـ sk_live_ عند الإطلاق.</span>
+            : <span>غير مفعّل — أضف المفتاح السري من لوحة ميسر في GitHub Secrets باسم MOYASAR_SECRET_KEY ثم أعد النشر. حتى ذلك الحين تظل طلبات الاشتراك اليدوية.</span>}
+        </div>
+      )}
+
       {error && <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">{error}</div>}
 
       <div className={`${adminPanel} overflow-hidden`}>
@@ -136,6 +151,9 @@ export default function SubscriptionPlans() {
                       <p className="flex items-center gap-2 font-bold">
                         {p.name}
                         {p.billing === "trial" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-700">باقة تجريبية</span>}
+                        {p.billing !== "trial" && p.onlinePayment && p.prices.SAR >= 1 && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-700" title="متاحة للدفع الإلكتروني عبر ميسر">دفع إلكتروني</span>
+                        )}
                       </p>
                       <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                         <span className="rounded-full border border-slate-200 px-2 py-0.5 font-mono" dir="ltr">{p.id}</span>
@@ -251,6 +269,18 @@ export default function SubscriptionPlans() {
               <input type="checkbox" checked={editing.plan.active} onChange={(e) => set({ active: e.target.checked })} className="h-4 w-4" />
               الباقة متاحة للاشتراك
             </label>
+            {editing.plan.billing !== "trial" && (
+              <div>
+                <label className="flex items-center gap-2 text-sm font-bold">
+                  <input type="checkbox" checked={editing.plan.onlinePayment} onChange={(e) => set({ onlinePayment: e.target.checked })} className="h-4 w-4" />
+                  متاحة للدفع الإلكتروني عبر ميسر (مدى، فيزا، ماستركارد، Apple Pay)
+                </label>
+                <p className="mr-6 mt-1 text-[11px] text-slate-400">
+                  يُدفع بالريال السعودي حسب سعر SAR أعلاه (لازم 1 ر.س أو أكثر)، والاشتراك يتفعّل تلقائياً بعد الدفع.
+                  {editing.plan.onlinePayment && !(editing.plan.prices.SAR >= 1) && <span className="font-bold text-amber-600"> — حدد سعر SAR حتى يظهر زر الدفع.</span>}
+                </p>
+              </div>
+            )}
 
             <div className="flex gap-3">
               <button type="submit" disabled={saving}

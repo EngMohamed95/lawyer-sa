@@ -2,13 +2,15 @@
  * اختيار باقة الاشتراك من داخل التطبيق — في خطوة الإعداد بعد التسجيل وفي صفحة انتهاء التجربة.
  *
  * الباقات من «باقات الاشتراك» التي يديرها مدير المنصة (subscriptionPlans)، وإن لم تُضبط
- * بعد نعرض الباقات الافتراضية. الطلب يُحفظ في subscriptionRequests ليفعّله مدير المنصة
- * من «طلبات الاشتراك» بعد الدفع — نفس مسار الطلبات القائم.
+ * بعد نعرض الباقات الافتراضية.
+ * - الدفع الإلكتروني (ميسر): لمالك المكتب، للباقات المتاحة له بسعر SAR — يتفعّل الاشتراك تلقائياً.
+ * - الطلب اليدوي: يُحفظ في subscriptionRequests ليفعّله مدير المنصة بعد التحويل.
  */
 
 import { useEffect, useMemo, useState } from "react";
 import { addDoc, collection, doc, updateDoc } from "@/lib/store";
-import { CheckCircle2, Loader2, Clock, CreditCard } from "lucide-react";
+import { CheckCircle2, Loader2, Clock, CreditCard, Lock } from "lucide-react";
+import { getBillingConfig, startCheckout, type BillingConfig } from "../lib/subscriptionBilling";
 import { db } from "../lib/firebase";
 import {
   DEFAULT_PLANS, QUOTA_LABELS, TIER_LABELS, loadPlans,
@@ -58,6 +60,11 @@ export default function PlanPicker({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [requested, setRequested] = useState<PendingPlanRequest | null>(pending ?? null);
+  const [billing, setBilling] = useState<BillingConfig | null>(null);
+  // الدفع لمالك المكتب وحده (السيرفر يرفض غيره)
+  const isOwner = typeof window !== "undefined" && localStorage.getItem("userRole") === "LAWYER";
+
+  useEffect(() => { if (isOwner) void getBillingConfig().then(setBilling); }, [isOwner]);
 
   useEffect(() => setRequested(pending ?? null), [pending]);
 
@@ -72,6 +79,19 @@ export default function PlanPicker({
       });
     return () => { cancelled = true; };
   }, []);
+
+  const payable = (plan: SubscriptionPlan) => !!billing?.enabled && isOwner && plan.onlinePayment && plan.prices.SAR >= 1;
+
+  const payOnline = async (plan: SubscriptionPlan) => {
+    setBusyId(plan.id);
+    setError("");
+    try {
+      await startCheckout(plan.id); // ينقل المتصفح لصفحة ميسر
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذّر فتح صفحة الدفع. أعد المحاولة.");
+      setBusyId(null);
+    }
+  };
 
   const chosen = useMemo(() => plans?.find((p) => p.id === requested?.planId) ?? null, [plans, requested]);
 
@@ -189,6 +209,25 @@ export default function PlanPicker({
                   </li>
                 ))}
               </ul>
+              {payable(plan) ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busyId !== null}
+                    onClick={() => payOnline(plan)}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {busyId === plan.id ? <Loader2 size={16} className="animate-spin" /> : <><Lock size={15} /> ادفع الآن {plan.prices.SAR.toLocaleString("en")} ر.س</>}
+                  </button>
+                  <p className="mt-2 text-center text-[11px] text-gray-400">
+                    مدى · فيزا · ماستركارد · Apple Pay — دفع آمن عبر ميسر، والاشتراك يتفعّل فوراً{billing?.mode === "test" ? " (وضع تجريبي)" : ""}
+                  </p>
+                  <button type="button" disabled={busyId !== null} onClick={() => requestPlan(plan)}
+                    className="mt-2 w-full text-xs text-gray-500 hover:text-ink hover:underline disabled:opacity-60">
+                    أو اطلبها بتحويل يدوي
+                  </button>
+                </>
+              ) : (
               <button
                 type="button"
                 disabled={busyId !== null}
@@ -197,6 +236,7 @@ export default function PlanPicker({
               >
                 {busyId === plan.id ? <Loader2 size={16} className="animate-spin" /> : "اطلب هذه الباقة"}
               </button>
+              )}
             </div>
           );
         })}

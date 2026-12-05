@@ -47,19 +47,21 @@ export interface SubscriptionPlan {
   quotas: Record<QuotaKey, number>;
   prices: Record<Currency, number>;
   active: boolean;
+  /** متاحة للدفع الإلكتروني عبر ميسر (بالريال — يحتاج سعر SAR) — الافتراضي نعم */
+  onlinePayment: boolean;
   order: number;
 }
 
 /** الباقات الافتراضية — بنفس أسعار ومستويات النظام الحالية */
 export const DEFAULT_PLANS: SubscriptionPlan[] = [
   { id: "trial", name: "الباقة التجريبية", nameEn: "Free Trial", tier: "PREMIUM", billing: "trial", durationDays: 14,
-    quotas: { cases: 20, clients: 20, team: 2, ai: TRIAL_AI_QUOTA }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, order: 0 },
+    quotas: { cases: 20, clients: 20, team: 2, ai: TRIAL_AI_QUOTA }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, onlinePayment: false, order: 0 },
   { id: "basic", name: "الباقة الأساسية", nameEn: "Basic Plan", tier: "BASIC", billing: "monthly", durationDays: 30,
-    quotas: { cases: 100, clients: 100, team: 2, ai: 100 }, prices: { SAR: 0, EGP: 200, USD: 0 }, active: true, order: 1 },
+    quotas: { cases: 100, clients: 100, team: 2, ai: 100 }, prices: { SAR: 0, EGP: 200, USD: 0 }, active: true, onlinePayment: true, order: 1 },
   { id: "professional", name: "الباقة الاحترافية", nameEn: "Professional Plan", tier: "PROFESSIONAL", billing: "monthly", durationDays: 30,
-    quotas: { cases: 500, clients: 500, team: 5, ai: 500 }, prices: { SAR: 0, EGP: 500, USD: 0 }, active: true, order: 2 },
+    quotas: { cases: 500, clients: 500, team: 5, ai: 500 }, prices: { SAR: 0, EGP: 500, USD: 0 }, active: true, onlinePayment: true, order: 2 },
   { id: "enterprise", name: "باقة الشركات", nameEn: "Enterprise Plan", tier: "PREMIUM", billing: "annual", durationDays: 365,
-    quotas: { cases: 0, clients: 0, team: 20, ai: 3000 }, prices: { SAR: 0, EGP: 10000, USD: 0 }, active: true, order: 3 },
+    quotas: { cases: 0, clients: 0, team: 20, ai: 3000 }, prices: { SAR: 0, EGP: 10000, USD: 0 }, active: true, onlinePayment: true, order: 3 },
 ];
 
 const num = (v: unknown, fallback = 0) => {
@@ -80,6 +82,7 @@ function sanitizePlan(id: string, d: any): SubscriptionPlan {
     quotas: { cases: num(d?.quotas?.cases), clients: num(d?.quotas?.clients), team: num(d?.quotas?.team), ai: num(d?.quotas?.ai) },
     prices: { SAR: num(d?.prices?.SAR), EGP: num(d?.prices?.EGP), USD: num(d?.prices?.USD) },
     active: d?.active !== false,
+    onlinePayment: d?.onlinePayment !== false,
     order: num(d?.order),
   };
 }

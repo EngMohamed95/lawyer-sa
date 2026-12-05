@@ -58,9 +58,18 @@ $routes = [
     ['GET', 'files/access-log', 'routes_officefiles.php', 'route_office_file_access_log'],
     ['POST', 'files/migrate-legacy', 'routes_officefiles.php', 'route_office_files_migrate'],
     ['POST', 'files/migrate-legacy/finalize', 'routes_officefiles.php', 'route_office_files_migrate_finalize'],
+    // الدفع الإلكتروني للاشتراكات (ميسر)
+    ['GET', 'billing/config', 'routes_billing.php', 'route_billing_config'],
+    ['POST', 'billing/checkout', 'routes_billing.php', 'route_billing_checkout'],
+    ['POST', 'billing/verify', 'routes_billing.php', 'route_billing_verify'],
+    ['POST', 'billing/notify', 'routes_billing.php', 'route_billing_notify'],
+    ['GET', 'billing/payments', 'routes_billing.php', 'route_billing_payments'],
 ];
-/** مسارات POST بجسم غير JSON (رفع ملفات multipart) — لها حماية CSRF خاصة بها */
-$nonJsonPost = ['files/upload'];
+/**
+ * مسارات POST بجسم غير JSON: رفع الملفات (لها حماية CSRF خاصة)، وإشعار ميسر (تنبيه فقط —
+ * ما يقرأ الجسم ولا يغيّر شي إلا بعد التحقق من الفاتورة عند ميسر)
+ */
+$nonJsonPost = ['files/upload', 'billing/notify'];
 
 $pathMatched = false;
 foreach ($routes as [$m, $pattern, $file, $handler]) {

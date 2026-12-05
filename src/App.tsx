@@ -57,6 +57,8 @@ const Signup = lazy(() => import("./pages/Signup"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const TrialExpired = lazy(() => import("./pages/TrialExpired"));
+const BillingReturn = lazy(() => import("./pages/BillingReturn"));
+const OfficeSubscription = lazy(() => import("./pages/OfficeSubscription"));
 const LegalLibrary = lazy(() => import("./pages/LegalLibrary"));
 const OfficeLawyers = lazy(() => import("./pages/OfficeLawyers"));
 const Consultants = lazy(() => import("./pages/Consultants"));
@@ -182,6 +184,8 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) 
     // يعملان، فأي رابط محفوظ أو انتقال برمجي لا ينكسر.
     // الإعدادات لمدير المكتب ومدير المنصة، ولمن منحه المدير «مطبوعات المكتب»
     // (تغيير كلمة المرور للكل من قائمة الاسم أعلى الصفحة)
+    // باقة المكتب وتجديدها والدفع الإلكتروني (ميسر) — لمالك المكتب
+    { name: "الاشتراك والدفع", path: "/app/subscription", icon: <CreditCard size={20} />, hidden: !isOfficeOwner },
     { name: "الإعدادات", path: "/app/settings", icon: <Settings size={20} />, hidden: !canOpenSettings(perms) },
   ];
 
@@ -956,6 +960,8 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/subscription-expired" element={<TrialExpired />} />
+          {/* الرجوع من صفحة الدفع عند ميسر — خارج /app لأن المكتب المنتهية تجربته مقفل عنه */}
+          <Route path="/billing/return" element={<BillingReturn />} />
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/support/tickets" element={<Navigate to="/app/support/tickets" replace />} />
@@ -987,6 +993,7 @@ export default function App() {
             <Route path="team" element={<Team />} />
             <Route path="audit-log" element={<AuditLog />} />
             <Route path="recycle-bin" element={<RecycleBin />} />
+            <Route path="subscription" element={<OfficeOwnerOnly><OfficeSubscription /></OfficeOwnerOnly>} />
             <Route path="contracts" element={<OfficeOwnerOnly><Contracts /></OfficeOwnerOnly>} />
             <Route path="invoices" element={<OfficeOwnerOnly><Invoices /></OfficeOwnerOnly>} />
             <Route path="calendar" element={<CalendarPage />} />
