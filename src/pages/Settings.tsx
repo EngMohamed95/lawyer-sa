@@ -1,5 +1,6 @@
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Shield, Bell, User, Lock, Palette, Globe, Settings as SettingsIcon, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2, Sparkles, DollarSign, FileEdit, Link, Check, ScrollText, Trash2, ListChecks } from "lucide-react";
 import { auth } from "../lib/firebase";
@@ -166,7 +167,10 @@ function ChangePasswordForm() {
 }
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState("security");
+  // ?tab=security من «تغيير كلمة المرور» في قائمة الاسم — يفتح التبويب حتى لو الصفحة مفتوحة أصلاً
+  const tabParam = new URLSearchParams(useLocation().search).get("tab");
+  const [selectedTab, setActiveTab] = useState(tabParam || "general");
+  useEffect(() => { if (tabParam) setActiveTab(tabParam); }, [tabParam]);
   const perms = usePermissions();
   const userName  = localStorage.getItem("userName") || "المستخدم";
   const userEmail = localStorage.getItem("userEmail") || auth.currentUser?.email || "";
@@ -379,6 +383,8 @@ export default function SettingsPage() {
     : allTabs
         .filter(t => t.id === "security" || (t.id === "general" && isOfficeMember))
         .map(t => (t.id === "general" ? { ...t, name: "مطبوعات المكتب" } : t));
+  // تبويب غير متاح لهذا المستخدم (مثلاً «عام» لموظف) ← أول تبويب متاح
+  const activeTab = tabs.some(t => t.id === selectedTab) ? selectedTab : tabs[0]?.id ?? "security";
 
   return (
     <div className="space-y-6 font-['Tajawal']" dir="rtl">

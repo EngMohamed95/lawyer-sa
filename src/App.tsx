@@ -10,8 +10,8 @@ import { loadOfficeSettings, useOfficeSettings } from "./lib/officeSettings";
 import { loadOfficeLookups } from "./lib/officeLookups";
 import { loadPlatformAiSettings } from "./lib/platformSettings";
 import { roleLabel } from "./lib/roles";
-import { isActiveTrial, isTrialLocked, readOfficeSubscription, trialDaysLeft } from "./lib/session";
-import { getThemePref, setThemePref, useTheme } from "./lib/theme";
+import { isActiveTrial, isTrialLocked, logout, readOfficeSubscription, trialDaysLeft } from "./lib/session";
+import { useTheme } from "./lib/theme";
 import { motion, AnimatePresence } from "framer-motion";
 
 // Standard Import for Critical Pages (Faster initial load)
@@ -180,6 +180,9 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) 
     // سجل التدقيق وسلة المحذوفات انتقلا إلى تبويبين داخل الإعدادات لتخفيف
     // ازدحام القائمة. مساراهما /app/audit-log و /app/recycle-bin ما زالا
     // يعملان، فأي رابط محفوظ أو انتقال برمجي لا ينكسر.
+    // الإعدادات لمدير المكتب ومدير المنصة، ولمن منحه المدير «مطبوعات المكتب»
+    // (تغيير كلمة المرور للكل من قائمة الاسم أعلى الصفحة)
+    { name: "الإعدادات", path: "/app/settings", icon: <Settings size={20} />, hidden: !canOpenSettings(perms) },
   ];
 
   // لو كان عنصر الأب مخفياً وله أبناء ظاهرون، نرفع الأبناء للمستوى الأعلى
@@ -336,14 +339,15 @@ function ThemeSwitch() {
   );
 }
 
-/** اسم المستخدم وصورته — يفتح قائمة الإعدادات وتسجيل الخروج */
+/** صفحة الإعدادات (بتبويباتها) — لمدير المكتب ومدير المنصة، ولمن منحه المدير «مطبوعات المكتب» */
+function canOpenSettings(perms: ReturnType<typeof usePermissions>): boolean {
+  return perms.role === "LAWYER" || perms.role === "SUPER_ADMIN" || (perms.can("print.manage") && perms.role !== "CLIENT");
+}
+
+/** اسم المستخدم وصورته — لكل المستخدمين: تغيير كلمة المرور وتسجيل الخروج فقط (الإعدادات في الشريط الجانبي) */
 function UserMenu({ userName, roleName }: { userName: string; roleName: string }) {
-  const perms = usePermissions();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  // الإعدادات لمدير المكتب ومدير المنصة، ولمن منحه المدير «مطبوعات المكتب»؛ غيرهم: تغيير كلمة المرور
-  const canManageSettings = perms.role === "LAWYER" || perms.role === "SUPER_ADMIN"
-    || (perms.can("print.manage") && perms.role !== "CLIENT");
 
   useEffect(() => {
     if (!open) return;
@@ -352,11 +356,10 @@ function UserMenu({ userName, roleName }: { userName: string; roleName: string }
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const handleLogout = () => {
-    // المظهر تفضيل للجهاز لا للحساب — يبقى بعد الخروج
-    const theme = getThemePref();
-    localStorage.clear();
-    setThemePref(theme);
+  const handleLogout = async () => {
+    // يُنهي الجلسة على السيرفر أيضاً (كانت تُمسح من المتصفح فقط وتظل صالحة) — والمظهر يبقى
+    setOpen(false);
+    await logout();
     navigate("/login");
   };
 
@@ -398,13 +401,13 @@ function UserMenu({ userName, roleName }: { userName: string; roleName: string }
               </div>
               <div className="p-1.5">
                 <Link
-                  to="/app/settings"
+                  to="/app/settings?tab=security"
                   role="menuitem"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-ink"
                 >
-                  {canManageSettings ? <Settings size={18} /> : <Lock size={18} />}
-                  {canManageSettings ? "الإعدادات" : "تغيير كلمة المرور"}
+                  <Lock size={18} />
+                  تغيير كلمة المرور
                 </Link>
                 <button
                   type="button"
