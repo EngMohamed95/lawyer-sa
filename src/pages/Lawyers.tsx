@@ -10,9 +10,9 @@ import { db } from "../lib/firebase";
 import { createAccountWithProfile } from "../lib/authApi";
 
 const PLANS = [
-  { id: "BASIC",        name: "الأساسية",     price: "200 ج.م",  color: "bg-gray-100 text-gray-700" },
-  { id: "PROFESSIONAL", name: "الاحترافية",   price: "500 ج.م",  color: "bg-purple-100 text-purple-700" },
-  { id: "PREMIUM",      name: "الشركات",      price: "1000 ج.م", color: "bg-amber-100 text-amber-700" },
+  { id: "BASIC",        name: "الأساسية",     color: "bg-gray-100 text-gray-700" },
+  { id: "PROFESSIONAL", name: "الاحترافية",   color: "bg-purple-100 text-purple-700" },
+  { id: "PREMIUM",      name: "الشركات",      color: "bg-amber-100 text-amber-700" },
 ];
 
 function getDaysRemaining(expiry?: string): number | null {
@@ -469,14 +469,14 @@ export default function Lawyers() {
               <label className="text-sm font-bold text-gray-700 block mb-3">مدة التجديد</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { months: 1,  label: "شهر",    price: renewLawyer.plan === "BASIC" ? 200 : renewLawyer.plan === "PROFESSIONAL" ? 500 : 1000 },
-                  { months: 6,  label: "6 أشهر", price: renewLawyer.plan === "BASIC" ? 1200 : renewLawyer.plan === "PROFESSIONAL" ? 3000 : 6000 },
-                  { months: 12, label: "سنة",    price: renewLawyer.plan === "BASIC" ? 2000 : renewLawyer.plan === "PROFESSIONAL" ? 5000 : 10000 },
+                  // الأسعار من «باقات الاشتراك» بالريال — هنا المدة فقط
+                  { months: 1,  label: "شهر" },
+                  { months: 6,  label: "6 أشهر" },
+                  { months: 12, label: "سنة" },
                 ].map(opt => (
                   <button key={opt.months} onClick={() => setRenewMonths(opt.months)}
                     className={`p-3 rounded-2xl border-2 text-center transition ${renewMonths === opt.months ? "border-edge-2 bg-navy-2/10" : "border-gray-200 hover:border-gray-300"}`}>
                     <p className="font-black text-ink text-sm">{opt.label}</p>
-                    <p className="text-xs text-gray-500 mt-1">{opt.price.toLocaleString()} ج.م</p>
                   </button>
                 ))}
               </div>
@@ -622,7 +622,6 @@ export default function Lawyers() {
                     <button type="button" key={p.id} onClick={() => setNewLawyer({ ...newLawyer, plan: p.id })}
                       className={`p-3 rounded-2xl border-2 text-center transition ${newLawyer.plan === p.id ? "border-edge-2 bg-navy-2/10" : "border-gray-200"}`}>
                       <p className="font-bold text-ink text-xs">{p.name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{p.price}</p>
                     </button>
                   ))}
                 </div>

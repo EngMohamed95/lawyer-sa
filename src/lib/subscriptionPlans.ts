@@ -22,10 +22,9 @@ export const TIER_LABELS: Record<PlanTier, string> = {
   PREMIUM: "الشركات — كل المزايا مع المساعد الذكي والتقارير",
 };
 export const BILLING_LABELS: Record<PlanBilling, string> = { trial: "تجريبية", monthly: "شهري", annual: "سنوي" };
+/** أسعار الباقات بالريال السعودي فقط (الحقول الأخرى في prices باقية للتوافق مع البيانات القديمة) */
 export const CURRENCIES: { code: Currency; label: string; flag: string }[] = [
   { code: "SAR", label: "ريال سعودي", flag: "SA" },
-  { code: "EGP", label: "جنيه مصري", flag: "EG" },
-  { code: "USD", label: "دولار أمريكي", flag: "USD" },
 ];
 /** ai: طلبات المساعد الذكي في الشهر — يفرضها وسيط الذكاء الاصطناعي على الخادم (ai_usage) */
 export const QUOTA_LABELS: Record<QuotaKey, string> = { cases: "القضايا", clients: "العملاء", team: "أعضاء الفريق", ai: "طلبات المساعد الذكي / شهر" };
@@ -57,11 +56,11 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
   { id: "trial", name: "الباقة التجريبية", nameEn: "Free Trial", tier: "PREMIUM", billing: "trial", durationDays: 14,
     quotas: { cases: 20, clients: 20, team: 2, ai: TRIAL_AI_QUOTA }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, onlinePayment: false, order: 0 },
   { id: "basic", name: "الباقة الأساسية", nameEn: "Basic Plan", tier: "BASIC", billing: "monthly", durationDays: 30,
-    quotas: { cases: 100, clients: 100, team: 2, ai: 100 }, prices: { SAR: 0, EGP: 200, USD: 0 }, active: true, onlinePayment: true, order: 1 },
+    quotas: { cases: 100, clients: 100, team: 2, ai: 100 }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, onlinePayment: true, order: 1 },
   { id: "professional", name: "الباقة الاحترافية", nameEn: "Professional Plan", tier: "PROFESSIONAL", billing: "monthly", durationDays: 30,
-    quotas: { cases: 500, clients: 500, team: 5, ai: 500 }, prices: { SAR: 0, EGP: 500, USD: 0 }, active: true, onlinePayment: true, order: 2 },
+    quotas: { cases: 500, clients: 500, team: 5, ai: 500 }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, onlinePayment: true, order: 2 },
   { id: "enterprise", name: "باقة الشركات", nameEn: "Enterprise Plan", tier: "PREMIUM", billing: "annual", durationDays: 365,
-    quotas: { cases: 0, clients: 0, team: 20, ai: 3000 }, prices: { SAR: 0, EGP: 10000, USD: 0 }, active: true, onlinePayment: true, order: 3 },
+    quotas: { cases: 0, clients: 0, team: 20, ai: 3000 }, prices: { SAR: 0, EGP: 0, USD: 0 }, active: true, onlinePayment: true, order: 3 },
 ];
 
 const num = (v: unknown, fallback = 0) => {

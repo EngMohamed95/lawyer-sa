@@ -205,11 +205,8 @@ export async function startSession(firebaseUser: SessionUser, opts: StartSession
   localStorage.setItem("lawyerId", lawyerId || "");
   storeOfficeSubscription(role === "SUPER_ADMIN" ? null : officeData);
 
-  // عملة المكتب تتبع دولته عند التسجيل الذاتي — ما لم يضبطها المستخدم من الإعدادات
-  if (officeData?.country && !localStorage.getItem("sys_currency")) {
-    const currency = officeData.country === "SA" ? "SAR" : officeData.country === "EG" ? "EGP" : "";
-    if (currency) localStorage.setItem("sys_currency", currency);
-  }
+  // كل المبالغ في النظام بالريال السعودي (يستبدل أي عملة محفوظة قديماً)
+  localStorage.setItem("sys_currency", "SAR");
 
   if (opts.rememberMe) {
     localStorage.setItem("rememberLogin", "true");

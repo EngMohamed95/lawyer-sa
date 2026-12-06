@@ -56,6 +56,9 @@ const PlatformAiStatusBanner = lazy(() => import("./components/PlatformAiStatusB
 const Signup = lazy(() => import("./pages/Signup"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
+// كل المبالغ في النظام بالريال السعودي — يستبدل أي عملة قديمة محفوظة في المتصفح (حتى قبل تسجيل الدخول من جديد)
+try { localStorage.setItem("sys_currency", "SAR"); } catch { /* تخزين المتصفح غير متاح */ }
+
 const TrialExpired = lazy(() => import("./pages/TrialExpired"));
 const BillingReturn = lazy(() => import("./pages/BillingReturn"));
 const OfficeSubscription = lazy(() => import("./pages/OfficeSubscription"));

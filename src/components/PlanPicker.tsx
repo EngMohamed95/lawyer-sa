@@ -18,7 +18,6 @@ import {
 } from "../lib/subscriptionPlans";
 
 const CURRENCY_SYMBOL: Record<Currency, string> = { SAR: "ر.س", EGP: "ج.م", USD: "$" };
-const PAYMENT_PHONE = "01094040671";
 const WHATSAPP_NUMBER = "201094040671";
 
 export interface PlanRequester {
@@ -34,17 +33,14 @@ export interface PendingPlanRequest {
   at: string;
 }
 
-/** السعر بعملة المكتب، وإن لم يُسعَّر بها نعرض أول عملة مسعَّرة */
-function priceFor(plan: SubscriptionPlan, preferred: Currency): { amount: number; currency: Currency } | null {
-  const order: Currency[] = [preferred, ...(["SAR", "EGP", "USD"] as Currency[]).filter((c) => c !== preferred)];
-  for (const c of order) {
-    if (plan.prices[c] > 0) return { amount: plan.prices[c], currency: c };
-  }
-  return null;
+/** أسعار الاشتراكات بالريال السعودي فقط */
+function priceFor(plan: SubscriptionPlan, _preferred?: Currency): { amount: number; currency: Currency } | null {
+  return plan.prices.SAR > 0 ? { amount: plan.prices.SAR, currency: "SAR" } : null;
 }
 
-export function currencyForCountry(country?: string | null): Currency {
-  return country === "EG" ? "EGP" : country === "SA" ? "SAR" : "USD";
+/** كل الاشتراكات بالريال مهما كانت دولة المكتب */
+export function currencyForCountry(_country?: string | null): Currency {
+  return "SAR";
 }
 
 export default function PlanPicker({
@@ -151,7 +147,7 @@ export default function PlanPicker({
         </p>
         <div className="mt-4 rounded-2xl bg-surface p-4 text-right text-sm text-gray-600 dark:text-gray-300">
           <p className="mb-1 flex items-center gap-2 font-bold text-ink"><CreditCard size={15} /> طريقة الدفع</p>
-          <p>فودافون كاش / إنستاباي: <b className="text-ink" dir="ltr">{PAYMENT_PHONE}</b></p>
+          <p>تحويل بنكي بالريال السعودي — تواصل معنا على واتساب ونرسل لك بيانات الحساب.</p>
         </div>
         <a
           href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`مرحباً، طلبت باقة ${requested.planName} في موازين وأريد إتمام الاشتراك. البريد: ${requester.email}`)}`}

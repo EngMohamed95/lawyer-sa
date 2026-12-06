@@ -185,7 +185,7 @@ export default function SettingsPage() {
     najizClientId: localStorage.getItem("sys_najizClientId") || "",
     najizSyncFreq: localStorage.getItem("sys_najizSyncFreq") || "DAILY",
 
-    currency: localStorage.getItem("sys_currency") || "SAR",
+    currency: "SAR",
     vatRate: Number(localStorage.getItem("sys_vatRate") || "15"),
     zatcaEnabled: localStorage.getItem("sys_zatcaEnabled") === "true",
 
@@ -608,15 +608,11 @@ export default function SettingsPage() {
                             value={sysSettings.currency}
                             onChange={e => {
                               const cur = e.target.value;
-                              let vat = 15;
-                              if (cur === "EGP") vat = 0;
-                              setSysSettings({ ...sysSettings, currency: cur, vatRate: vat });
+                              setSysSettings({ ...sysSettings, currency: cur, vatRate: 15 });
                             }}
                             className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-edge"
                           >
                             <option value="SAR">الريال السعودي (ر.س) - السعودية</option>
-                            <option value="EGP">الجنيه المصري (ج.م) - مصر</option>
-                            <option value="USD">الدولار الأمريكي ($)</option>
                           </SearchableSelect>
                         </div>
 

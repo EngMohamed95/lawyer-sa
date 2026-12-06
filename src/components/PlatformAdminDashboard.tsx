@@ -289,7 +289,7 @@ export function PlatformAdminView({ data, loading, error, onReload }: {
             sub={`${fmt(data.urgentTickets)} عاجلة • ${fmt(data.totalTickets)} الإجمالي`} />
           <StatCard title="المقترحات قيد الدراسة" value={fmt(data.reviewingSuggestions)} iconClass="bg-cyan-100/70 text-cyan-600" icon={<Lightbulb size={22} />}
             sub={`${fmt(data.totalSuggestions)} إجمالي المقترحات`} />
-          <StatCard title="إجمالي إيرادات الاشتراكات" value={`${fmt(data.revenue)} ج.م`} iconClass="bg-emerald-100/70 text-emerald-600" icon={<Wallet size={22} />}
+          <StatCard title="إجمالي إيرادات الاشتراكات" value={`${fmt(data.revenue)} ر.س`} iconClass="bg-emerald-100/70 text-emerald-600" icon={<Wallet size={22} />}
             sub={`${fmt(data.approvedPayments)} عملية مفعّلة${data.pendingPayments ? ` • ${fmt(data.pendingPayments)} بانتظار التفعيل` : ""}`} />
         </div>
 

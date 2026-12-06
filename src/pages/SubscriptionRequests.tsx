@@ -29,7 +29,7 @@ type Request = {
   approvedAt?: string;
   linkedUserId?: string;
   subscriptionExpiry?: string;
-  /** عملة المبلغ (دفع ميسر بالريال) — السجلات القديمة بلا عملة = جنيه */
+  /** عملة المبلغ — كل الاشتراكات بالريال */
   currency?: string;
   /** moyasar = دفع إلكتروني فعّل الاشتراك تلقائياً */
   source?: string;
@@ -57,8 +57,8 @@ function periodStart(p: Period): number {
   return 0;
 }
 
-const CURRENCY_SYMBOLS: Record<string, string> = { EGP: "ج.م", SAR: "ر.س", USD: "$" };
-const money = (n: number, currency = "EGP") => `${fmtNum(Math.round(n * 100) / 100)} ${CURRENCY_SYMBOLS[currency] || currency}`;
+const CURRENCY_SYMBOLS: Record<string, string> = { SAR: "ر.س" };
+const money = (n: number, currency = "SAR") => `${fmtNum(Math.round(n * 100) / 100)} ${CURRENCY_SYMBOLS[currency] || currency}`;
 const refOf = (r: Request) => `SUB-${r.id.slice(0, 8).toUpperCase()}`;
 const selectClass = "flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-sm";
 
@@ -196,7 +196,7 @@ export default function SubscriptionRequests() {
   const filteredPaid = filtered.filter(r => r.status === "approved").reduce((s, r) => s + amountOf(r), 0);
 
   const exportCsv = () => {
-    const header = ["رقم الطلب", "العميل", "البريد", "الهاتف", "الباقة", "المدة", "المبلغ (ج.م)", "الحالة", "تاريخ الطلب", "تاريخ التفعيل"];
+    const header = ["رقم الطلب", "العميل", "البريد", "الهاتف", "الباقة", "المدة", "المبلغ (ر.س)", "الحالة", "تاريخ الطلب", "تاريخ التفعيل"];
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = filtered.map(r => [refOf(r), r.name, r.email, r.phone, r.planName || r.plan, r.billing === "annual" ? "سنوي" : "شهري",
       amountOf(r), STATUS_LABELS[r.status]?.label || r.status, fmtDateTime(r.createdAt), r.approvedAt ? fmtDateTime(r.approvedAt) : ""]);
