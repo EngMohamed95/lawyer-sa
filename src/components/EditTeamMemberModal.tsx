@@ -29,6 +29,7 @@ interface EditTeamMemberModalProps {
 export default function EditTeamMemberModal({ isOpen, onClose, onSuccess, member }: EditTeamMemberModalProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [licenseNumber, setLicenseNumber] = useState("");
   const [role, setRole] = useState<Role>("OFFICE_LAWYER");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +38,7 @@ export default function EditTeamMemberModal({ isOpen, onClose, onSuccess, member
     if (member) {
       setName(member.name ?? "");
       setPhone(member.phone ?? "");
+      setLicenseNumber((member as { licenseNumber?: string }).licenseNumber ?? "");
       setRole((member.role as Role) ?? "OFFICE_LAWYER");
       setError("");
     }
@@ -57,6 +59,7 @@ export default function EditTeamMemberModal({ isOpen, onClose, onSuccess, member
       await updateDoc(doc(db, "users", member.id), {
         name: name.trim(),
         phone: phone.trim(),
+        ...(role === "OFFICE_LAWYER" || role === "CONSULTANT" ? { licenseNumber: licenseNumber.trim() } : {}),
         role,
         updatedAt: new Date().toISOString(),
       });
@@ -121,6 +124,18 @@ export default function EditTeamMemberModal({ isOpen, onClose, onSuccess, member
               placeholder="05xxxxxxxx" dir="ltr"
             />
           </div>
+
+          {(role === "OFFICE_LAWYER" || role === "CONSULTANT") && (
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-gray-700 block mr-1">رقم الترخيص</label>
+              <input
+                type="text" value={licenseNumber}
+                onChange={(e) => setLicenseNumber(e.target.value)}
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-edge/10 focus:border-edge transition-all"
+                placeholder={role === "CONSULTANT" ? "رقم ترخيص المستشار القانوني" : "رقم ترخيص مزاولة المحاماة"} dir="ltr"
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="text-sm font-bold text-ink block">الدور والصلاحيات</label>

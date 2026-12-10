@@ -11,7 +11,7 @@
  */
 
 import { useState } from "react";
-import { X, UserPlus, Mail, Phone, Lock, Shield, Copy, Check, RefreshCw, AlertCircle } from "lucide-react";
+import { X, UserPlus, Mail, Phone, Lock, Shield, Copy, Check, RefreshCw, AlertCircle, BadgeCheck } from "lucide-react";
 import { Button } from "./ui/button";
 import {
   ROLES_CREATABLE_BY_OFFICE,
@@ -29,6 +29,9 @@ interface AddTeamMemberModalProps {
   defaultRole?: Role;
 }
 
+/** أدوار يُسجَّل لها رقم ترخيص المحاماة */
+const LICENSED_ROLES: Role[] = ["OFFICE_LAWYER", "CONSULTANT"];
+
 const PASSWORD_ALPHABET = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*";
 
 function generatePassword(length = 16): string {
@@ -41,7 +44,7 @@ export default function AddTeamMemberModal({
   isOpen, onClose, onSuccess, defaultRole,
 }: AddTeamMemberModalProps) {
   const [role, setRole] = useState<Role>(defaultRole ?? "OFFICE_LAWYER");
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", licenseNumber: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -50,7 +53,7 @@ export default function AddTeamMemberModal({
   if (!isOpen) return null;
 
   const reset = () => {
-    setForm({ name: "", email: "", phone: "", password: "" });
+    setForm({ name: "", email: "", phone: "", password: "", licenseNumber: "" });
     setRole(defaultRole ?? "OFFICE_LAWYER");
     setError(""); setCreated(null); setCopied(false);
   };
@@ -94,6 +97,7 @@ export default function AddTeamMemberModal({
           name: form.name.trim(),
           email: form.email.trim(),
           phone: form.phone.trim(),
+          ...(LICENSED_ROLES.includes(role) ? { licenseNumber: form.licenseNumber.trim() } : {}),
           role,
           lawyerId,
           status: "ACTIVE",
@@ -273,6 +277,21 @@ export default function AddTeamMemberModal({
                 </div>
               </div>
             </div>
+
+            {LICENSED_ROLES.includes(role) && (
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-gray-700 block mr-1">رقم الترخيص</label>
+                <div className="relative">
+                  <BadgeCheck className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                  <input
+                    type="text" value={form.licenseNumber}
+                    onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })}
+                    className="w-full pr-12 pl-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-edge/10 focus:border-edge transition-all"
+                    placeholder={role === "CONSULTANT" ? "رقم ترخيص المستشار القانوني" : "رقم ترخيص مزاولة المحاماة"} dir="ltr"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700 block mr-1">كلمة المرور</label>

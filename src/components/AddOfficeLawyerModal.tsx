@@ -14,6 +14,7 @@ export default function AddOfficeLawyerModal({ isOpen, onClose, onSuccess }: Add
     email: "",
     phone: "",
     password: "",
+    licenseNumber: "",
   });
   const [loading, setLoading] = useState(false);
 
@@ -118,6 +119,17 @@ export default function AddOfficeLawyerModal({ isOpen, onClose, onSuccess }: Add
                 />
               </div>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-gray-700 block mr-1">رقم الترخيص</label>
+            <input
+              type="text"
+              value={formData.licenseNumber}
+              onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })}
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-edge/10 focus:border-edge transition-all"
+              placeholder="رقم ترخيص مزاولة المحاماة" dir="ltr"
+            />
           </div>
 
           <div className="space-y-2">
