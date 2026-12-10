@@ -16,6 +16,7 @@ export function AddClientModal({ isOpen, onClose, onSuccess }: { isOpen: boolean
     phone: "",
     nationalId: "",
     nationality: "",
+    licenseNumber: "",
     address: "",
   });
 
@@ -44,6 +45,7 @@ export function AddClientModal({ isOpen, onClose, onSuccess }: { isOpen: boolean
         phone: "",
         nationalId: "",
         nationality: "",
+        licenseNumber: "",
         address: "",
       });
     } catch (error: any) {
@@ -123,8 +125,20 @@ export function AddClientModal({ isOpen, onClose, onSuccess }: { isOpen: boolean
                 </SearchableSelect>
               </div>
             )}
+            {formData.clientType === "COMPANY" && (
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-ink">رقم ترخيص مزاولة المهنة</label>
+                <Input
+                  value={formData.licenseNumber}
+                  onChange={e => setFormData({...formData, licenseNumber: e.target.value})}
+                  placeholder=""
+                  dir="ltr"
+                  className="text-right"
+                />
+              </div>
+            )}
 
-            <div className={`space-y-2 ${formData.clientType === "COMPANY" ? "md:col-span-2" : ""}`}>
+            <div className="space-y-2">
               <label className="text-sm font-bold text-ink">العنوان</label>
               <Input 
                 value={formData.address}

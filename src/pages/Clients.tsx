@@ -96,6 +96,7 @@ export default function Clients() {
         "الهاتف": c.phone || "",
         "رقم الهوية / الإقامة / الضريبي": c.nationalId || "",
         "الجنسية": c.nationality || "",
+        "رقم ترخيص مزاولة المهنة": c.licenseNumber || "",
         [`الأتعاب المتوقعة (${currencySymbol})`]: c.totalFees || 0,
         "العنوان": c.address || "",
         "تاريخ الإضافة": c.createdAt ? new Date(c.createdAt).toLocaleDateString("ar-EG") : ""

@@ -18,6 +18,7 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
     phone: "",
     nationalId: "",
     nationality: "",
+    licenseNumber: "",
     address: "",
     totalFees: 0,
   });
@@ -30,6 +31,7 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
         phone: clientData.phone || "",
         nationalId: clientData.nationalId || "",
         nationality: clientData.nationality || "",
+        licenseNumber: clientData.licenseNumber || "",
         address: clientData.address || "",
         totalFees: clientData.totalFees || 0,
       });
@@ -122,6 +124,18 @@ export function EditClientModal({ isOpen, onClose, onSuccess, clientData }: { is
                   {formData.nationality && !NATIONALITIES.includes(formData.nationality) && <option value={formData.nationality}>{formData.nationality}</option>}
                   {NATIONALITIES.map(n => <option key={n} value={n}>{n}</option>)}
                 </SearchableSelect>
+              </div>
+            )}
+            {formData.clientType === "COMPANY" && (
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-ink">رقم ترخيص مزاولة المهنة</label>
+                <Input
+                  value={formData.licenseNumber}
+                  onChange={e => setFormData({...formData, licenseNumber: e.target.value})}
+                  placeholder=""
+                  dir="ltr"
+                  className="text-right"
+                />
               </div>
             )}
 
