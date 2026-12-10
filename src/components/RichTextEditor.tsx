@@ -22,6 +22,11 @@ interface RichTextEditorProps {
    */
   letterhead?: LetterheadVisibility;
   onLetterheadChange?: (v: LetterheadVisibility) => void;
+  /**
+   * ورقة A4 حقيقية (210×297 مم): التذييل أسفل الصفحة، والهوامش وحجم الخط مثل الطباعة
+   * (printMemoDocument: 18px 50px و 14pt) — فما يظهر هو ما يُطبع. تطول الورقة مع النص.
+   */
+  a4?: boolean;
 }
 
 export interface LetterheadVisibility {
@@ -99,7 +104,7 @@ const extractContent = (html: string) => {
   return html;
 };
 
-export default function RichTextEditor({ value, onChange, placeholder, headerHtml: headerSource, footerHtml: footerSource, fill = false, letterhead, onLetterheadChange }: RichTextEditorProps) {
+export default function RichTextEditor({ value, onChange, placeholder, headerHtml: headerSource, footerHtml: footerSource, fill = false, letterhead, onLetterheadChange, a4 = false }: RichTextEditorProps) {
   // الورقة تظل بشكلها حتى لو أُخفيت الترويسة والتذييل الاثنين
   const framed = !!(headerSource || footerSource);
   const headerHtml = letterhead && !letterhead.header ? undefined : headerSource;
@@ -509,7 +514,10 @@ export default function RichTextEditor({ value, onChange, placeholder, headerHtm
       <div className={`p-4 bg-gray-50/30 overflow-x-auto min-h-[550px] ${fill ? "flex-1 flex flex-col" : ""}`}>
         {/* مع ترويسة/تذييل: الإطار يلفّ الورقة كلها بلا حشوة، والحشوة على منطقة الكتابة فقط.
             بدونهما: السلوك الأصلي كما هو (الإطار والحشوة على منطقة الكتابة) */}
-        <div className={`${framed ? `los-paper bg-surface rounded-2xl shadow-sm overflow-hidden ${getBorderClassName(borderStyle).replace(/\bp-8\b/, "")}` : ""} ${fill ? "flex-1 flex flex-col" : ""}`}>
+        <div
+          className={`${framed ? `los-paper bg-surface ${a4 ? "mx-auto shrink-0 shadow-md" : "rounded-2xl shadow-sm"} overflow-hidden ${getBorderClassName(borderStyle).replace(/\bp-8\b/, "")}` : ""} ${fill || a4 ? "flex-1 flex flex-col" : ""}`}
+          style={a4 ? { width: "210mm", minHeight: "297mm", flex: "none" } : undefined}
+        >
           {/* الترويسة — للمعاينة فقط، خارج المنطقة القابلة للتحرير */}
           {headerHtml && <div className="select-none" contentEditable={false} dangerouslySetInnerHTML={{ __html: headerHtml }} />}
 
@@ -518,10 +526,14 @@ export default function RichTextEditor({ value, onChange, placeholder, headerHtm
             ref={editorRef}
             contentEditable
             onInput={handleInput}
-            className={`${fill ? "flex-1" : ""} ${framed ? "min-h-[420px] px-9 py-6" : `min-h-[500px] rounded-2xl shadow-sm ${getBorderClassName(borderStyle)}`} los-paper outline-none focus:outline-none bg-surface text-sm leading-relaxed text-gray-800 dir-rtl prose prose-slate max-w-none transition-all duration-300`}
+            className={`${fill || a4 ? "flex-1" : ""} ${framed ? (a4 ? "" : "min-h-[420px] px-9 py-6") : `min-h-[500px] rounded-2xl shadow-sm ${getBorderClassName(borderStyle)}`} los-paper outline-none focus:outline-none bg-surface ${a4 ? "" : "text-sm leading-relaxed"} text-gray-800 dir-rtl prose prose-slate max-w-none transition-all duration-300`}
             // div لا يقبل السمة placeholder — الصيغة الصحيحة لمحرّر contentEditable هي data-placeholder
             data-placeholder={placeholder}
-            style={{ direction: 'rtl', textAlign: 'right', fontFamily: "'Tajawal', sans-serif" }}
+            style={{
+              direction: 'rtl', textAlign: 'right', fontFamily: "'Tajawal', sans-serif",
+              // A4: نفس هوامش وخط الطباعة
+              ...(a4 ? { padding: "18px 50px", fontSize: "14pt", lineHeight: 1.8 } : {}),
+            }}
           />
 
           {footerHtml && <div className="select-none" contentEditable={false} dangerouslySetInnerHTML={{ __html: footerHtml }} />}

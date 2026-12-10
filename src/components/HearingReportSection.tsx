@@ -233,14 +233,14 @@ ${brief.trim() ? `\nمختصر ما يريده المحامي من هذا الت
                 الترويسة تعرض بيانات افتراضية — أكمل اسم المكتب وشعاره وهواتفه من الإعدادات ← مطبوعات المكتب.
               </div>
             )}
-            <div className="mx-auto w-full max-w-[850px] bg-surface shadow-md lg:flex-1 lg:flex lg:flex-col">
+            <div className="w-full bg-surface shadow-md">
               <RichTextEditor
                 value={html}
                 onChange={setHtml}
                 placeholder="اكتب التقرير هنا أو اطلب صياغته من المساعد الذكي..."
                 headerHtml={renderMemoLetterheadHeader(office.officeProfile) + reportInfoHtml(currentTitle)}
                 footerHtml={renderMemoLetterheadFooter(office.officeProfile)}
-                fill
+                a4
               />
             </div>
           </div>

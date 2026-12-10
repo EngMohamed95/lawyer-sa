@@ -1544,14 +1544,14 @@ export default function CaseDetails() {
                         الترويسة تعرض بيانات افتراضية — أكمل اسم المكتب وشعاره وهواتفه من الإعدادات ← مطبوعات المكتب.
                       </div>
                     )}
-                    <div className="mx-auto w-full max-w-[850px] bg-surface shadow-md lg:flex-1 lg:flex lg:flex-col">
+                    <div className="w-full bg-surface shadow-md">
                       <RichTextEditor
                         value={memoContent}
                         onChange={(val) => setMemoContent(val)}
                         placeholder="ابدأ الكتابة هنا..."
                         headerHtml={renderMemoLetterheadHeader(office.officeProfile)}
                         footerHtml={renderMemoLetterheadFooter(office.officeProfile)}
-                        fill
+                        a4
                       />
                     </div>
                   </div>

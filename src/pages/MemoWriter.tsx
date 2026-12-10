@@ -251,7 +251,7 @@ export default function MemoWriter() {
                   الترويسة تعرض بيانات افتراضية — أكمل اسم المكتب وشعاره وهواتفه من الإعدادات ← مطبوعات المكتب.
                 </div>
               )}
-              <div className="mx-auto w-full max-w-[850px] bg-surface shadow-md lg:flex-1 lg:flex lg:flex-col">
+              <div className="w-full bg-surface shadow-md">
                 <RichTextEditor
                   value={memoContent}
                   onChange={(val) => setMemoContent(val)}
@@ -260,7 +260,7 @@ export default function MemoWriter() {
                   footerHtml={renderMemoLetterheadFooter(office.officeProfile)}
                   letterhead={letterhead}
                   onLetterheadChange={setLetterhead}
-                  fill
+                  a4
                 />
               </div>
             </div>
