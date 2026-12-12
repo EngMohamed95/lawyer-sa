@@ -20,6 +20,8 @@ export interface CaseParty {
   nationalId?: string;
   nationality?: string;
   isClient?: boolean;
+  /** حاضر أصالةً عن نفسه — لا ممثل له */
+  selfRepresented?: boolean;
   /** ممثل الطرف (محامٍ أو وكيل) — اختياري */
   representativeName?: string;
   representativeType?: string;
@@ -80,9 +82,11 @@ export default function CaseParties({ caseData, onSave, isExecution = false }: {
       await onSave(next.map((p) => ({
         id: p.id, name: p.name, role: p.role,
         nationalId: p.nationalId || "", nationality: p.nationality || "", isClient: !!p.isClient,
-        representativeName: p.representativeName || "",
-        representativeType: p.representativeName ? p.representativeType || REPRESENTATIVE_TYPES[0] : "",
-        representativeNumber: p.representativeName ? p.representativeNumber || "" : "",
+        selfRepresented: !!p.selfRepresented,
+        // أصالةً عن نفسه = لا ممثل؛ وإلا يُحفظ نوع الممثل المختار (الطرف الجديد يبدأ بـ«محامٍ»)
+        representativeName: p.selfRepresented ? "" : p.representativeName || "",
+        representativeType: p.selfRepresented ? "" : p.representativeType || (p.representativeName || p.representativeNumber ? REPRESENTATIVE_TYPES[0] : ""),
+        representativeNumber: p.selfRepresented ? "" : p.representativeNumber || "",
       })));
       setEditing(null);
     } finally {
@@ -113,7 +117,7 @@ export default function CaseParties({ caseData, onSave, isExecution = false }: {
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold text-gray-900">{heading}</h3>
           <button
-            onClick={() => setEditing({ id: newId(), name: "", role, nationalId: "", nationality: "سعودي" })}
+            onClick={() => setEditing({ id: newId(), name: "", role, nationalId: "", nationality: "سعودي", representativeType: REPRESENTATIVE_TYPES[0] })}
             disabled={saving}
             className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-200 text-xs font-bold text-ink-2 hover:bg-green-50 transition disabled:opacity-50"
           >
@@ -128,7 +132,7 @@ export default function CaseParties({ caseData, onSave, isExecution = false }: {
         {list.map((p) =>
           editing?.id === p.id
             ? <PartyForm key={p.id} value={editing} onChange={setEditing} onSubmit={submit} onCancel={() => setEditing(null)} saving={saving} roleLabel={roleLabel} />
-            : <PartyCard key={p.id} p={p} onEdit={() => setEditing(p)} onDelete={() => remove(p)} disabled={saving} roleLabel={roleLabel} />
+            : <PartyCard key={p.id} p={p} onEdit={() => setEditing({ ...p, representativeType: p.representativeType || REPRESENTATIVE_TYPES[0] })} onDelete={() => remove(p)} disabled={saving} roleLabel={roleLabel} />
         )}
 
         {addingHere && editing && (
@@ -182,12 +186,13 @@ function PartyCard({ p, onEdit, onDelete, disabled, roleLabel }: {
         <Chip>{roleLabel[p.role]}</Chip>
         {p.nationalId && <Chip>الهوية الوطنية: {p.nationalId}</Chip>}
         {p.nationality && <Chip>الجنسية: {p.nationality}</Chip>}
+        {p.selfRepresented && <Chip>أصالةً عن نفسه</Chip>}
       </div>
-      {p.representativeName && (
+      {!p.selfRepresented && (p.representativeName || p.representativeNumber || p.representativeType) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-gray-200 pt-3 text-base">
           <Briefcase size={17} className="shrink-0 text-ink-2" />
-          <span className="text-gray-500">الصفة:</span>
-          <span className="font-bold text-gray-900">{p.representativeName}</span>
+          <span className="text-gray-500">ممثل {roleLabel[p.role]}:</span>
+          {p.representativeName && <span className="font-bold text-gray-900">{p.representativeName}</span>}
           {p.representativeType && <Chip>{p.representativeType}</Chip>}
           {p.representativeNumber && <Chip>رقم الرخصة / الوكالة: {p.representativeNumber}</Chip>}
         </div>
@@ -221,25 +226,33 @@ function PartyForm({ value, onChange, onSubmit, onCancel, saving, roleLabel }: {
         <input placeholder="الجنسية" className={input}
           value={value.nationality || ""} onChange={(e) => onChange({ ...value, nationality: e.target.value })} />
       </div>
-      <label className="flex items-center gap-2 text-xs text-gray-600">
-        <input type="checkbox" checked={!!value.isClient} onChange={(e) => onChange({ ...value, isClient: e.target.checked })} />
-        هذا الطرف هو العميل
+      <label className="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer w-fit">
+        <input type="checkbox" checked={!!value.selfRepresented}
+          onChange={(e) => onChange({ ...value, selfRepresented: e.target.checked })} />
+        أصالةً عن نفسه
       </label>
-      <div className="space-y-2 border-t border-gray-100 pt-2.5">
-        <div className="flex items-center gap-2 text-xs font-bold text-ink">
-          <Briefcase size={13} /> صفة {roleLabel[value.role]} (اختياري)
+      {/* الممثل يختفي تلقائياً حين يحضر الطرف أصالةً عن نفسه */}
+      {!value.selfRepresented && (
+        <div className="space-y-2 border-t border-gray-100 pt-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-ink">
+            <Briefcase size={13} /> ممثل {roleLabel[value.role]}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <span className="text-[11px] text-gray-500">الصفة</span>
+              <SearchableSelect className={input} value={value.representativeType || REPRESENTATIVE_TYPES[0]}
+                onChange={(e) => onChange({ ...value, representativeType: e.target.value })}>
+                {REPRESENTATIVE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </SearchableSelect>
+            </div>
+            <div className="space-y-1">
+              <span className="text-[11px] text-gray-500">رقم الرخصة / الوكالة</span>
+              <input placeholder="رقم الرخصة / الوكالة" className={input}
+                value={value.representativeNumber || ""} onChange={(e) => onChange({ ...value, representativeNumber: e.target.value })} />
+            </div>
+          </div>
         </div>
-        <input placeholder="الصفة (مثال: مباشر بدون محامي، أو اسم الوكيل)" className={input}
-          value={value.representativeName || ""} onChange={(e) => onChange({ ...value, representativeName: e.target.value })} />
-        <div className="grid grid-cols-2 gap-2">
-          <SearchableSelect className={input} value={value.representativeType || REPRESENTATIVE_TYPES[0]}
-            onChange={(e) => onChange({ ...value, representativeType: e.target.value })}>
-            {REPRESENTATIVE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </SearchableSelect>
-          <input placeholder="رقم الرخصة / الوكالة" className={input}
-            value={value.representativeNumber || ""} onChange={(e) => onChange({ ...value, representativeNumber: e.target.value })} />
-        </div>
-      </div>
+      )}
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onCancel}
           className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50">
