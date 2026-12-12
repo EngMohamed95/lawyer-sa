@@ -1,5 +1,5 @@
 /**
- * سجل التدقيق — من فعل ماذا ومتى.
+ * سجل العمليات — من فعل ماذا ومتى.
  * الوثيقة §خامساً: «تسجيل جميع العمليات في سجل تدقيق يوضح المستخدم والتاريخ والإجراء».
  */
 
@@ -68,9 +68,9 @@ export default function AuditLog({ embedded = false }: { embedded?: boolean } = 
       const url = message.match(/https:\/\/console\.firebase\.google\.com\S+/)?.[0];
       if (url) {
         setIndexUrl(url);
-        setError("يحتاج سجل التدقيق فهرساً مركّباً في Firestore. اضغط الزر أدناه لإنشائه (مرة واحدة).");
+        setError("يحتاج سجل العمليات فهرساً مركّباً في Firestore. اضغط الزر أدناه لإنشائه (مرة واحدة).");
       } else {
-        setError("تعذّر تحميل سجل التدقيق. تحقق من الاتصال ثم أعد المحاولة.");
+        setError("تعذّر تحميل سجل العمليات. تحقق من الاتصال ثم أعد المحاولة.");
       }
     } finally {
       setLoading(false);
@@ -108,7 +108,7 @@ export default function AuditLog({ embedded = false }: { embedded?: boolean } = 
         <div className="w-14 h-14 rounded-full bg-red-50 text-red-500 flex items-center justify-center">
           <ShieldAlert size={26} />
         </div>
-        <h2 className="text-xl font-bold text-ink">لا تملك صلاحية الاطلاع على سجل التدقيق</h2>
+        <h2 className="text-xl font-bold text-ink">لا تملك صلاحية الاطلاع على سجل العمليات</h2>
         <p className="text-sm text-gray-500">هذه الصفحة متاحة لمدير المكتب فقط.</p>
       </div>
     );
@@ -126,7 +126,7 @@ export default function AuditLog({ embedded = false }: { embedded?: boolean } = 
         <div>
           {/* داخل الإعدادات يوجد عنوان الصفحة أصلاً، فلا نكرّره */}
           <h1 className={`font-bold text-ink tracking-tight ${embedded ? "text-xl" : "text-3xl"}`}>
-            سجل التدقيق
+            سجل العمليات
           </h1>
           <p className="text-gray-500 mt-1 text-sm">
             كل عملية حساسة في مكتبك — من نفّذها ومتى وماذا تغيّر

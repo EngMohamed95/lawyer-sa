@@ -152,7 +152,7 @@ export default function RecycleBin({ embedded = false }: { embedded?: boolean } 
         <Info size={15} className="shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           لا يُحذف شيء نهائياً من النظام تلقائياً. كل حذف يُنقل هنا ويبقى قابلاً للاسترجاع،
-          وكل عملية استرجاع أو حذف نهائي تُسجَّل في سجل التدقيق.
+          وكل عملية استرجاع أو حذف نهائي تُسجَّل في سجل العمليات.
         </p>
       </div>
 

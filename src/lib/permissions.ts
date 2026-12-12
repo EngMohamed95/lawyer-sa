@@ -392,7 +392,7 @@ export const PERMISSION_LABELS_AR: Record<Permission, string> = {
   "consultant.manage": "إدارة المستشارين",
   "library.view": "المكتبة القانونية",
   "ai.use": "المساعد الذكي",
-  "audit.view": "سجل التدقيق",
+  "audit.view": "سجل العمليات",
   "recyclebin.manage": "سلة المحذوفات",
   "platform.manage": "إدارة المنصة",
   "appointment.manage": "المواعيد والتقويم",

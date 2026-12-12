@@ -371,7 +371,7 @@ export default function SettingsPage() {
     { id: "notifications", name: "التنبيهات",          icon: <Bell size={20} /> },
     { id: "appearance",    name: "المظهر",            icon: <Palette size={20} /> },
     // نُقلا من القائمة الجانبية إلى هنا — مساراهما القديمان ما زالا يعملان
-    { id: "audit",         name: "سجل التدقيق",       icon: <ScrollText size={20} />, hidden: !perms.can("audit.view") },
+    { id: "audit",         name: "سجل العمليات",       icon: <ScrollText size={20} />, hidden: !perms.can("audit.view") },
     { id: "recyclebin",    name: "سلة المحذوفات",     icon: <Trash2 size={20} />, hidden: !perms.can("recyclebin.manage") },
     // إعدادات الذكاء الاصطناعي على مستوى المنصة كلها — لمدير المنصة فقط، لا تظهر لأي مكتب
     { id: "ai-platform",   name: "الذكاء الاصطناعي",  icon: <Sparkles size={20} />, hidden: perms.role !== "SUPER_ADMIN" },

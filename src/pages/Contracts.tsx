@@ -97,7 +97,7 @@ export default function Contracts() {
   };
 
   const handleReject = async (c: Contract) => {
-    const reason = prompt("سبب الرفض (يُسجَّل في سجل التدقيق):");
+    const reason = prompt("سبب الرفض (يُسجَّل في سجل العمليات):");
     if (reason === null) return;
     await move(c, "REJECTED", { rejectionReason: reason || null });
   };

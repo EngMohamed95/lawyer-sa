@@ -107,7 +107,7 @@ export default function Invoices() {
   };
 
   const handleCancel = async (inv: Invoice) => {
-    const reason = prompt("سبب الإلغاء (يُسجَّل في سجل التدقيق):");
+    const reason = prompt("سبب الإلغاء (يُسجَّل في سجل العمليات):");
     if (reason === null) return;
     await move(inv, "CANCELLED", { cancelReason: reason || null });
   };
