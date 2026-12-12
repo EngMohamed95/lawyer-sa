@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Download, FileText, Info, Loader2, Paperclip, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import RichTextEditor from "./RichTextEditor";
+import RichTextEditor, { type LetterheadVisibility } from "./RichTextEditor";
 import MemoAiPanel, { MemoAttachmentsField, addAttachmentFiles, type AiAttachment } from "./MemoAiPanel";
 import { downloadWordDoc } from "../lib/wordExport";
 import { ensureHtml2pdf, stripUnsupportedColorsOnClone } from "../lib/reportUtils";
@@ -22,6 +22,8 @@ interface AiReport {
   /** مختصر ما طلبه المحامي — يعود عند تعديل التقرير */
   brief?: string;
   createdAt: string;
+  /** false = يُطبع على ورق أبيض بدون ترويسة وتذييل المكتب */
+  letterhead?: LetterheadVisibility;
 }
 
 interface MinutesFile {
@@ -63,6 +65,7 @@ export default function HearingReportSection({ caseData, hearing, onUpdated }: H
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [letterhead, setLetterhead] = useState<LetterheadVisibility>({ header: true, footer: true });
 
   // بيانات القضية كما يقرؤها المساعد الذكي — مكمّلة ببيانات الجلسة
   const aiCaseData = {
@@ -78,6 +81,7 @@ export default function HearingReportSection({ caseData, hearing, onUpdated }: H
     setTitle(report?.title || defaultTitle);
     setBrief(report?.brief || "");
     setHtml(report?.html || "");
+    setLetterhead({ header: true, footer: true, ...report?.letterhead });
     setAttachments([]);
     setError(null);
   };
@@ -145,11 +149,11 @@ ${brief.trim() ? `\nمختصر ما يريده المحامي من هذا الت
         const updated = reports.map((r) => {
           if (r.id !== editingId) return r;
           const { brief: _old, ...rest } = r;
-          return { ...rest, title: finalTitle, html, ...extra };
+          return { ...rest, title: finalTitle, html, letterhead, ...extra };
         });
         await onUpdated({ aiReports: updated });
       } else {
-        const newReport: AiReport = { id: crypto.randomUUID(), title: finalTitle, html, ...extra, createdAt: new Date().toISOString() };
+        const newReport: AiReport = { id: crypto.randomUUID(), title: finalTitle, html, letterhead, ...extra, createdAt: new Date().toISOString() };
         await onUpdated({ aiReports: [...reports, newReport] });
       }
       stopEditing();
@@ -181,26 +185,26 @@ ${brief.trim() ? `\nمختصر ما يريده المحامي من هذا الت
   };
 
   /** صفحة التقرير الكاملة: ترويسة المكتب + العنوان + بيانات القضية والأطراف + المحتوى + التذييل */
-  const documentHtml = (reportTitle: string, body: string) => `
+  const documentHtml = (reportTitle: string, body: string, lh: LetterheadVisibility = { header: true, footer: true }) => `
     <div style="font-family: 'Tajawal', 'Traditional Arabic', sans-serif; line-height: 1.8; direction: rtl; text-align: right; background:#fff;">
-      ${renderMemoLetterheadHeader(office.officeProfile)}
+      ${lh.header ? renderMemoLetterheadHeader(office.officeProfile) : ""}
       ${reportInfoHtml(reportTitle)}
       <div style="padding: 16px 40px 30px;">
         <div style="font-size: 13pt; text-align: justify;">${body}</div>
       </div>
-      ${renderMemoLetterheadFooter(office.officeProfile)}
+      ${lh.footer ? renderMemoLetterheadFooter(office.officeProfile) : ""}
     </div>`;
 
-  const exportWord = (reportTitle: string, body: string) =>
-    downloadWordDoc(documentHtml(reportTitle, body), reportTitle);
+  const exportWord = (reportTitle: string, body: string, lh?: LetterheadVisibility) =>
+    downloadWordDoc(documentHtml(reportTitle, body, lh), reportTitle);
 
-  const exportPdf = async (key: string, reportTitle: string, body: string) => {
+  const exportPdf = async (key: string, reportTitle: string, body: string, lh?: LetterheadVisibility) => {
     setExporting(key);
     setError(null);
     const element = document.createElement("div");
     try {
       await ensureHtml2pdf();
-      element.innerHTML = documentHtml(reportTitle, body);
+      element.innerHTML = documentHtml(reportTitle, body, lh);
       document.body.appendChild(element);
       await (window as any).html2pdf().from(element).set({
         margin: 10,
@@ -238,8 +242,11 @@ ${brief.trim() ? `\nمختصر ما يريده المحامي من هذا الت
                 value={html}
                 onChange={setHtml}
                 placeholder="اكتب التقرير هنا أو اطلب صياغته من المساعد الذكي..."
-                headerHtml={renderMemoLetterheadHeader(office.officeProfile) + reportInfoHtml(currentTitle)}
+                headerHtml={renderMemoLetterheadHeader(office.officeProfile)}
+                infoHtml={reportInfoHtml(currentTitle)}
                 footerHtml={renderMemoLetterheadFooter(office.officeProfile)}
+                letterhead={letterhead}
+                onLetterheadChange={setLetterhead}
                 a4
               />
             </div>
@@ -306,10 +313,10 @@ ${brief.trim() ? `\nمختصر ما يريده المحامي من هذا الت
         {error && <p className="text-xs text-red-600">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2 pt-4 border-t border-gray-100">
           <Button type="button" variant="outline" onClick={stopEditing}>إلغاء</Button>
-          <Button type="button" variant="outline" disabled={!html.trim()} onClick={() => exportWord(currentTitle, html)} className="border-gray-200 text-gray-700">
+          <Button type="button" variant="outline" disabled={!html.trim()} onClick={() => exportWord(currentTitle, html, letterhead)} className="border-gray-200 text-gray-700">
             <Download className="ml-2 h-4 w-4" /> تنزيل Word
           </Button>
-          <Button type="button" variant="outline" disabled={!html.trim() || exporting !== null} onClick={() => exportPdf("editor", currentTitle, html)} className="border-gray-200 text-gray-700">
+          <Button type="button" variant="outline" disabled={!html.trim() || exporting !== null} onClick={() => exportPdf("editor", currentTitle, html, letterhead)} className="border-gray-200 text-gray-700">
             {exporting === "editor" ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Download className="ml-2 h-4 w-4" />} تنزيل PDF
           </Button>
           <Button type="button" disabled={saving || !html.trim()} onClick={handleSave} className="bg-navy hover:bg-navy/90 text-white font-bold">
@@ -337,10 +344,10 @@ ${brief.trim() ? `\nمختصر ما يريده المحامي من هذا الت
                 <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-blue-700" onClick={() => startEditing(r)}>
                   تعديل
                 </Button>
-                <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-gray-700" onClick={() => exportWord(r.title, r.html)}>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-gray-700" onClick={() => exportWord(r.title, r.html, r.letterhead)}>
                   <Download className="h-3.5 w-3.5 ml-1" /> Word
                 </Button>
-                <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-gray-700" disabled={exporting !== null} onClick={() => exportPdf(r.id, r.title, r.html)}>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px] text-gray-700" disabled={exporting !== null} onClick={() => exportPdf(r.id, r.title, r.html, r.letterhead)}>
                   {exporting === r.id ? <Loader2 className="h-3.5 w-3.5 ml-1 animate-spin" /> : <Download className="h-3.5 w-3.5 ml-1" />} PDF
                 </Button>
                 <button type="button" onClick={() => onUpdated({ aiReports: reports.filter((x) => x.id !== r.id) })}

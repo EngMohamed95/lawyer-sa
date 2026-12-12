@@ -213,16 +213,19 @@ export function printMemoDocument(opts: {
   /** false = ورقة بدون ترويسة/تذييل (هامش عادي مكانهما). الافتراضي: يظهران */
   header?: boolean;
   footer?: boolean;
-}): void {
+  /** نافذة فُتحت مسبقاً داخل نقرة المستخدم (قبل أي await) كي لا يحجبها مانع النوافذ المنبثقة */
+  win?: Window | null;
+}): boolean {
   const showHeader = opts.header !== false;
   const showFooter = opts.footer !== false;
-  const w = window.open("", "_blank");
-  if (!w) return;
+  const w = opts.win && !opts.win.closed ? opts.win : window.open("", "_blank");
+  if (!w) return false;
+  w.document.open();
   w.document.write(`<!doctype html>
 <html dir="rtl" lang="ar">
 <head>
 <meta charset="utf-8" />
-<title>${escapeHtml(opts.title)}</title>
+<title>${escapeHtml(opts.title || "ورقة مروّسة")}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" />
 <style>
   @page { size: A4; margin: 0; }
@@ -247,7 +250,7 @@ export function printMemoDocument(opts: {
     <thead><tr><td><div id="lh-head-space"></div></td></tr></thead>
     <tfoot><tr><td><div id="lh-foot-space"></div></td></tr></tfoot>
     <tbody><tr><td>
-      <h1 class="lh-title">${escapeHtml(opts.title)}</h1>
+      ${opts.title ? `<h1 class="lh-title">${escapeHtml(opts.title)}</h1>` : ""}
       ${opts.meta ? `<div class="lh-meta">${escapeHtml(opts.meta)}</div>` : ""}
       <div class="lh-content">${opts.contentHtml}</div>
     </td></tr></tbody>
@@ -267,6 +270,19 @@ export function printMemoDocument(opts: {
 </body>
 </html>`);
   w.document.close();
+  return true;
+}
+
+/**
+ * تُستدعى مباشرةً داخل حدث النقر (قبل أي await): تفتح نافذة الطباعة فوراً برسالة انتظار،
+ * لأن المتصفحات (خاصة Safari والجوال) تحجب window.open إن جاء بعد عملية حفظ غير متزامنة.
+ */
+export function openPrintWindow(): Window | null {
+  const w = window.open("", "_blank");
+  if (w) {
+    w.document.write('<!doctype html><html dir="rtl"><body style="font-family:Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:#555">جارٍ تجهيز المذكرة للطباعة…</body></html>');
+  }
+  return w;
 }
 
 /** نسخة متوافقة مع Word (جداول فقط، بلا Flexbox) — لتصدير .doc حصراً */

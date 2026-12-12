@@ -18,7 +18,7 @@ import MemoAiPanel, { MemoAttachmentsField, type AiAttachment } from "../compone
 import { db } from "../lib/firebase";
 import { usePermissions } from "../lib/usePermissions";
 import { useOfficeSettings } from "../lib/officeSettings";
-import { renderMemoLetterheadHeader, renderMemoLetterheadFooter, printMemoDocument } from "../lib/letterhead";
+import { renderMemoLetterheadHeader, renderMemoLetterheadFooter, printMemoDocument, openPrintWindow } from "../lib/letterhead";
 import { buildMemoPrompt, MEMO_TYPE_LABELS } from "../lib/memoPrompt";
 
 const COLLECTION = "general_memos";
@@ -126,10 +126,21 @@ export default function MemoWriter() {
     if (!memoTitle.trim()) setMemoTitle(MEMO_TYPE_LABELS[memoType] || "مذكرة");
   };
 
-  const canSave = !!memoTitle.trim() && !!memoContent && !saving;
+  const hasContent = !!memoContent.replace(/<[^>]*>|&nbsp;/g, "").trim() || /<(img|table)\b/i.test(memoContent);
+  const missingField: "title" | "content" | null = !memoTitle.trim() ? "title" : !hasContent ? "content" : null;
 
   const handleSaveMemo = async (): Promise<boolean> => {
-    if (!canSave) return false;
+    if (saving) return false;
+    if (missingField) {
+      setNotice("");
+      setError(missingField === "title" ? "اكتب موضوع المذكرة أولاً ثم احفظ." : "اكتب محتوى المذكرة في المحرر أولاً ثم احفظ.");
+      const el = missingField === "title"
+        ? document.getElementById("memo-title")
+        : document.querySelector<HTMLElement>(".ql-editor, [contenteditable='true']");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus();
+      return false;
+    }
     setSaving(true);
     setError("");
     setNotice("");
@@ -169,22 +180,30 @@ export default function MemoWriter() {
     }
   };
 
-  const printMemo = (title: string, content: string, lh: LetterheadVisibility = FULL_LETTERHEAD) =>
-    printMemoDocument({
+  const printMemo = (title: string, content: string, lh: LetterheadVisibility = FULL_LETTERHEAD, win?: Window | null) => {
+    const ok = printMemoDocument({
       title,
       header: lh.header,
       footer: lh.footer,
-      meta: `تاريخ الطباعة: ${new Date().toLocaleDateString("ar-EG")}`,
+      // الورقة المروّسة الفارغة بلا عنوان ولا تاريخ
+      meta: title || content ? `تاريخ الطباعة: ${new Date().toLocaleDateString("ar-EG")}` : undefined,
       contentHtml: content,
       profile: office.officeProfile,
+      win,
     });
+    if (!ok) setError("المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.");
+  };
 
   const handleSaveAndPrint = async () => {
+    if (saving) return;
+    if (missingField) { void handleSaveMemo(); return; } // يعرض رسالة الحقل الناقص
     const title = memoTitle;
     const content = memoContent;
     const lh = letterhead;
-    if (!(await handleSaveMemo())) return;
-    printMemo(title, content, lh);
+    // تُفتح النافذة الآن داخل النقرة، وتُملأ بعد نجاح الحفظ
+    const win = openPrintWindow();
+    if (!(await handleSaveMemo())) { win?.close(); return; }
+    printMemo(title, content, lh, win);
   };
 
   const handleDelete = async (memo: GeneralMemo) => {
@@ -270,8 +289,9 @@ export default function MemoWriter() {
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-ink">الموضوع</label>
                   <Input
+                    id="memo-title"
                     placeholder="مثال: صحيفة دعوى تعويض، مذكرة دفاع..."
-                    className="bg-gray-50"
+                    className={`bg-gray-50 ${error && missingField === "title" ? "border-red-400 ring-1 ring-red-300" : ""}`}
                     value={memoTitle}
                     onChange={e => setMemoTitle(e.target.value)}
                   />
@@ -319,11 +339,23 @@ export default function MemoWriter() {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-gray-100">
-            {!canSave && !saving && <span className="text-xs text-gray-500 ml-auto">اكتب الموضوع ومحتوى المذكرة لتتمكن من الحفظ.</span>}
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleSaveAndPrint} disabled={!canSave}>
+            {missingField && !saving && (
+              <span className="text-xs font-bold text-amber-700 ml-auto">
+                {missingField === "title" ? "اكتب «الموضوع» لتتمكن من الحفظ." : "اكتب محتوى المذكرة لتتمكن من الحفظ."}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              className="border-gray-300 text-gray-700"
+              title="طباعة ورقة A4 بالترويسة والتذييل فقط دون محتوى ودون حفظ"
+              onClick={() => printMemo("", "", FULL_LETTERHEAD)}
+            >
+              <Printer className="ml-2 h-4 w-4" /> طباعة ورقة مروّسة فارغة
+            </Button>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleSaveAndPrint} disabled={saving}>
               <Download className="ml-2 h-4 w-4" /> حفظ وطباعة فورية
             </Button>
-            <Button className="bg-navy hover:bg-navy/90 text-white" onClick={() => void handleSaveMemo()} disabled={!canSave}>
+            <Button className="bg-navy hover:bg-navy/90 text-white" onClick={() => void handleSaveMemo()} disabled={saving}>
               {saving ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Save className="ml-2 h-4 w-4" />}
               {editingId ? "حفظ التعديلات" : "حفظ المذكرة"}
             </Button>

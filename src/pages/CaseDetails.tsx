@@ -41,7 +41,7 @@ import { db } from "../lib/firebase";
 import Documents from "./Documents";
 import { usePermissions } from "../lib/usePermissions";
 import { useOfficeSettings } from "../lib/officeSettings";
-import { renderMemoLetterheadHeader, renderMemoLetterheadFooter, printMemoDocument } from "../lib/letterhead";
+import { renderMemoLetterheadHeader, renderMemoLetterheadFooter, printMemoDocument, openPrintWindow } from "../lib/letterhead";
 import { buildMemoPrompt, MEMO_TYPE_LABELS } from "../lib/memoPrompt";
 import { writeAudit } from "../lib/audit";
 import {
@@ -813,7 +813,7 @@ export default function CaseDetails() {
   };
 
   const handleRejectMemo = async (memo: any) => {
-    const reason = prompt("سبب الرفض (يُسجَّل في سجل التدقيق):");
+    const reason = prompt("سبب الرفض (يُسجَّل في سجل العمليات):");
     if (reason === null) return;
     await moveMemo(memo, "REJECTED", { rejectionReason: reason || null });
   };
@@ -1622,8 +1622,11 @@ export default function CaseDetails() {
                     onClick={async () => {
                       // نلتقط القيم قبل الحفظ لأن الحفظ يفرّغ النموذج
                       const title = memoTitle, content = memoContent;
+                      // النافذة تُفتح داخل النقرة قبل await وإلا يحجبها المتصفح
+                      const win = openPrintWindow();
                       await handleSaveMemo();
                       printMemoDocument({
+                        win,
                         title,
                         meta: `قضية رقم: ${data.caseNumber || "---"} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}`,
                         contentHtml: content,

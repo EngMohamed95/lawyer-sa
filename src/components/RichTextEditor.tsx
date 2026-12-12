@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { 
   Bold, Italic, Underline, List, ListOrdered, AlignLeft, 
   AlignCenter, AlignRight, Type, Eraser, Table, Palette, 
-  Grid, Settings2, FolderPlus, ArrowUpDown, Sparkles, PanelTop, PanelBottom
+  Grid, Settings2, FolderPlus, ArrowUpDown, Sparkles, PanelTop
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -14,6 +14,8 @@ interface RichTextEditorProps {
   /** ترويسة وتذييل HTML تُعرض داخل الورقة للمعاينة فقط — لا تُحرَّر ولا تدخل في value */
   headerHtml?: string;
   footerHtml?: string;
+  /** محتوى ثابت أسفل الترويسة لا يتأثر بزر إخفائها (مثل عنوان تقرير الجلسة وجدول بياناتها) */
+  infoHtml?: string;
   /** يمتدّ المحرر ليملأ ارتفاع الحاوية الأم (الورقة تطول حتى أسفلها) */
   fill?: boolean;
   /**
@@ -104,9 +106,9 @@ const extractContent = (html: string) => {
   return html;
 };
 
-export default function RichTextEditor({ value, onChange, placeholder, headerHtml: headerSource, footerHtml: footerSource, fill = false, letterhead, onLetterheadChange, a4 = false }: RichTextEditorProps) {
+export default function RichTextEditor({ value, onChange, placeholder, headerHtml: headerSource, footerHtml: footerSource, infoHtml, fill = false, letterhead, onLetterheadChange, a4 = false }: RichTextEditorProps) {
   // الورقة تظل بشكلها حتى لو أُخفيت الترويسة والتذييل الاثنين
-  const framed = !!(headerSource || footerSource);
+  const framed = !!(headerSource || footerSource || infoHtml);
   const headerHtml = letterhead && !letterhead.header ? undefined : headerSource;
   const footerHtml = letterhead && !letterhead.footer ? undefined : footerSource;
   const editorRef = useRef<HTMLDivElement>(null);
@@ -489,24 +491,25 @@ export default function RichTextEditor({ value, onChange, placeholder, headerHtm
         </div>
 
         {/* الترويسة والتذييل: ورقة رسمية أو ورقة بيضاء بدونهما (يظهر الاختيار في الطباعة أيضاً) */}
-        {letterhead && onLetterheadChange && (headerSource || footerSource) && (
-          <div className="flex bg-surface border rounded-xl p-0.5 shadow-sm shrink-0">
-            {([["header", "الترويسة", PanelTop], ["footer", "التذييل", PanelBottom]] as const).map(([key, label, Icon]) => (
+        {/* زر «طباعة على ورق أبيض»: مضغوط = بلا ترويسة ولا تذييل */}
+        {letterhead && onLetterheadChange && (headerSource || footerSource) && (() => {
+          const on = letterhead.header || letterhead.footer;
+          return (
+            <div className="flex bg-surface border rounded-xl p-0.5 shadow-sm shrink-0">
               <Button
-                key={key}
                 type="button"
                 variant="ghost"
                 size="sm"
-                aria-pressed={letterhead[key]}
-                className={`h-8 px-2 gap-1 text-xs font-bold ${letterhead[key] ? "bg-blue-50 text-blue-800 hover:bg-blue-100" : "text-gray-400 line-through hover:bg-gray-100"}`}
-                onClick={() => onLetterheadChange({ ...letterhead, [key]: !letterhead[key] })}
-                title={letterhead[key] ? `إخفاء ${label} من الورقة والطباعة` : `إظهار ${label}`}
+                aria-pressed={!on}
+                className={`h-8 px-2 gap-1 text-xs font-bold ${!on ? "bg-blue-600 text-white hover:bg-blue-700" : "text-gray-700 hover:bg-gray-100"}`}
+                onClick={() => onLetterheadChange({ header: !on, footer: !on })}
+                title={on ? "إخفاء الترويسة والتذييل — الطباعة على ورق أبيض" : "إرجاع الترويسة والتذييل"}
               >
-                <Icon size={14} /> {label}
+                <PanelTop size={14} /> طباعة على ورق أبيض
               </Button>
-            ))}
-          </div>
-        )}
+            </div>
+          );
+        })()}
 
       </div>
 
@@ -520,6 +523,7 @@ export default function RichTextEditor({ value, onChange, placeholder, headerHtm
         >
           {/* الترويسة — للمعاينة فقط، خارج المنطقة القابلة للتحرير */}
           {headerHtml && <div className="select-none" contentEditable={false} dangerouslySetInnerHTML={{ __html: headerHtml }} />}
+          {infoHtml && <div className="select-none" contentEditable={false} dangerouslySetInnerHTML={{ __html: infoHtml }} />}
 
           {/* Editable Sheet Workspace */}
           <div
