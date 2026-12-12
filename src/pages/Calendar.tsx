@@ -10,13 +10,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   CalendarDays, Plus, ShieldAlert, RefreshCw, AlertTriangle,
-  ChevronRight, ChevronLeft, Download, Trash2, CheckCircle2, XCircle, Gavel,
+  ChevronRight, ChevronLeft, Download, Trash2, CheckCircle2, XCircle, Gavel, Sparkles,
 } from "lucide-react";
 import { doc, updateDoc } from "@/lib/store";
 import { db } from "../lib/firebase";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import AddAppointmentModal from "../components/AddAppointmentModal";
+import AiScheduleAssistant from "../components/AiScheduleAssistant";
+import { APPOINTMENTS_CHANGED_EVENT } from "../lib/aiScheduler";
 import { usePermissions } from "../lib/usePermissions";
 import { writeAudit } from "../lib/audit";
 import { softDelete } from "../lib/softDelete";
@@ -52,6 +54,7 @@ export default function Calendar() {
   const [addDate, setAddDate] = useState<string | null>(null);
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
   /** نافذة أوسع من الشهر المعروض حتى تظهر التكرارات القادمة في الأجندة */
   const windowStart = useMemo(() => addDays(startOfMonth(anchor), -45), [anchor]);
@@ -74,6 +77,14 @@ export default function Calendar() {
     else setLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perms.lawyerId, canView, anchor.getFullYear(), anchor.getMonth()]);
+
+  // موعد أُضيف من مساعد المواعيد الذكي (من أي صفحة) — يظهر فوراً
+  useEffect(() => {
+    const onChange = () => { if (canView) void load(); };
+    window.addEventListener(APPOINTMENTS_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(APPOINTMENTS_CHANGED_EVENT, onChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canView, windowStart, windowEnd]);
 
   const visible = useMemo(
     () => events.filter((e) => sources.includes(e.source)),
@@ -159,6 +170,8 @@ export default function Calendar() {
         />
       )}
 
+      {aiOpen && <AiScheduleAssistant onClose={() => setAiOpen(false)} />}
+
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-ink tracking-tight">المواعيد والتقويم</h1>
@@ -166,7 +179,7 @@ export default function Calendar() {
             المواعيد والجلسات والمهام والاستحقاقات في مكان واحد — {visible.length} حدث
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={load} disabled={loading} className="rounded-xl border-gray-200">
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           </Button>
@@ -176,6 +189,10 @@ export default function Calendar() {
               <Download size={16} className="ml-1" /> تصدير
             </Button>
           )}
+          <Button variant="outline" onClick={() => setAiOpen(true)}
+            className="rounded-xl border-blue-200 text-blue-800 bg-blue-50/60 hover:bg-blue-100" title="أضف موعداً أو تذكيراً بالكتابة أو الصوت">
+            <Sparkles size={16} className="ml-1" /> جدولة بالذكاء الاصطناعي
+          </Button>
           {canCreate && (
             <Button onClick={() => openAdd()} className="bg-navy hover:bg-navy/90 text-white shadow-lg">
               <Plus className="ml-2 h-4 w-4" /> موعد جديد

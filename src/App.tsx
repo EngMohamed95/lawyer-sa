@@ -13,6 +13,8 @@ import { roleLabel } from "./lib/roles";
 import { isActiveTrial, isTrialLocked, logout, readOfficeSubscription, trialDaysLeft } from "./lib/session";
 import { useTheme } from "./lib/theme";
 import { motion, AnimatePresence } from "framer-motion";
+import ReminderAlerts from "./components/ReminderAlerts";
+const AiScheduleAssistant = lazy(() => import("./components/AiScheduleAssistant"));
 
 // Standard Import for Critical Pages (Faster initial load)
 import LandingPage from "./pages/LandingPage";
@@ -437,6 +439,10 @@ function UserMenu({ userName, roleName }: { userName: string; roleName: string }
 function Header({ onMenuOpen }: { onMenuOpen: () => void }) {
   const userName = localStorage.getItem("userName") || "مستخدم";
   const userRole = localStorage.getItem("userRole");
+  const headerPerms = usePermissions();
+  // مساعد المواعيد الذكي متاح من أي صفحة لمن يملك صلاحية المواعيد
+  const canSchedule = userRole !== "SUPER_ADMIN" && headerPerms.can("appointment.manage");
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const lawyerId = localStorage.getItem("lawyerId");
   const userId = localStorage.getItem("userId");
   // كان يعرض "متدرب" لأي دور غير الثلاثة المعروفة — وهو خطأ مع الأدوار الجديدة
@@ -701,6 +707,20 @@ function Header({ onMenuOpen }: { onMenuOpen: () => void }) {
         </Link>
       )}
       <div className="flex items-center gap-2 md:gap-4">
+        {canSchedule && (
+          <button
+            type="button"
+            onClick={() => setScheduleOpen(true)}
+            title="جدولة موعد أو تذكير بالذكاء الاصطناعي"
+            className="flex items-center gap-1.5 h-9 px-2.5 md:px-3 rounded-full border border-blue-200 bg-blue-50/60 text-blue-800 text-xs font-bold hover:bg-blue-100 transition"
+          >
+            <Sparkles size={16} />
+            <span className="hidden lg:inline">جدولة بالذكاء الاصطناعي</span>
+          </button>
+        )}
+        {scheduleOpen && (
+          <Suspense fallback={null}><AiScheduleAssistant onClose={() => setScheduleOpen(false)} /></Suspense>
+        )}
         <ThemeSwitch />
         <div className="relative">
           <button 
@@ -930,6 +950,8 @@ function Layout() {
           <Outlet />
         </main>
       </div>
+      {/* تذكيرات المواعيد لحظة حلولها (مثل «ذكرني بعد دقيقتين») */}
+      {localStorage.getItem("userRole") !== "SUPER_ADMIN" && <ReminderAlerts />}
     </div>
   );
 }
