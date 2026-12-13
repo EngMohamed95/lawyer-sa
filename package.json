@@ -11,6 +11,7 @@
     "init-db": "npx prisma db push && npx prisma db seed",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "test:ai-scheduler": "tsx scripts/verify-ai-scheduler.ts",
     "migrate-firestore": "node migrate_to_firestore.mjs"
   },
   "prisma": {

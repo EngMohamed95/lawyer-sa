@@ -14,6 +14,7 @@ import {
   findConflicts, timeLabel,
   type AppointmentType, type CalendarEvent, type RecurrenceFreq,
 } from "../lib/calendar";
+import { fromRiyadhDateTime, riyadhDayKey } from "../lib/riyadhTime";
 
 interface Props {
   onClose: () => void;
@@ -35,7 +36,7 @@ export default function AddAppointmentModal({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const today = defaultDate ?? new Date().toISOString().slice(0, 10);
+  const today = defaultDate ?? riyadhDayKey(new Date());
 
   const [form, setForm] = useState({
     title: "", description: "", type: "CLIENT_MEETING" as AppointmentType,
@@ -62,8 +63,8 @@ export default function AddAppointmentModal({
 
   const casesForClient = form.clientId ? cases.filter((c) => c.clientId === form.clientId) : cases;
 
-  const startAt = form.allDay ? `${form.date}T00:00:00` : `${form.date}T${form.startTime}:00`;
-  const endAt = form.allDay ? `${form.date}T23:59:59` : `${form.date}T${form.endTime}:00`;
+  const startAt = fromRiyadhDateTime(form.date, form.allDay ? "00:00:00" : form.startTime).toISOString();
+  const endAt = fromRiyadhDateTime(form.date, form.allDay ? "23:59:59" : form.endTime).toISOString();
 
   /** التعارض يُحسب فور تغيّر الوقت — تحذير مباشر قبل الحفظ */
   const conflicts = useMemo(() => {
@@ -103,8 +104,8 @@ export default function AddAppointmentModal({
         title: form.title.trim(),
         description: form.description || null,
         type: form.type,
-        startAt: new Date(startAt).toISOString(),
-        endAt: new Date(endAt).toISOString(),
+        startAt,
+        endAt,
         allDay: form.allDay,
         timezone: "Asia/Riyadh",
         location: form.location || null,

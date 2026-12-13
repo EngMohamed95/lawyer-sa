@@ -11,10 +11,15 @@ import { db } from "./firebase";
 import { callGemini, callGroq, readAiSettings } from "./aiProxy";
 import { writeAudit } from "./audit";
 import {
-  APPOINTMENT_TYPE_LABELS_AR, dayKey,
+  APPOINTMENT_TYPE_LABELS_AR,
   type AppointmentType, type RecurrenceFreq,
 } from "./calendar";
 import type { CaseOption, ClientOption } from "./links";
+import { selectSchedulerContext } from "./aiSchedulerPrivacy";
+import {
+  addRiyadhDateDays, formatRiyadhTime, fromRiyadhDateTime,
+  riyadhDayKey, riyadhParts, riyadhWeekday,
+} from "./riyadhTime";
 
 /** يُطلق بعد إضافة موعد — التقويم ومنبّه التذكيرات يعيدان التحميل */
 export const APPOINTMENTS_CHANGED_EVENT = "mz:appointments-changed";
@@ -26,7 +31,7 @@ const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأر�
 export interface AppointmentDraft {
   title: string;
   type: AppointmentType;
-  /** بداية الموعد (توقيت المتصفح المحلي) */
+  /** لحظة بداية الموعد؛ الأوقات المدنية تُفسَّر دائماً بتوقيت الرياض */
   start: Date;
   durationMinutes: number;
   allDay: boolean;
@@ -52,19 +57,23 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** جدول الأيام القادمة يمنع النموذج من الخطأ في «الخميس الجاي» */
 function calendarContext(now: Date): string {
   const days: string[] = [];
+  const today = riyadhDayKey(now);
   for (let i = 0; i < 14; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-    days.push(`${dayKey(d)} ${WEEKDAYS[d.getDay()]}${i === 0 ? " (اليوم)" : i === 1 ? " (غداً)" : ""}`);
+    const date = addRiyadhDateDays(today, i);
+    days.push(`${date} ${WEEKDAYS[riyadhWeekday(date)]}${i === 0 ? " (اليوم)" : i === 1 ? " (غداً)" : ""}`);
   }
   return days.join("\n");
 }
 
 function buildSystemPrompt(now: Date, cases: CaseOption[], clients: ClientOption[]): string {
-  const caseLines = cases.slice(0, 150)
+  const current = riyadhParts(now);
+  const today = riyadhDayKey(now);
+  const caseLines = cases
     .map((c) => `${c.id} | ${c.caseNumber ? `رقم ${c.caseNumber} — ` : ""}${c.label}`).join("\n");
-  const clientLines = clients.slice(0, 150).map((c) => `${c.id} | ${c.label}`).join("\n");
+  const clientLines = clients.map((c) => `${c.id} | ${c.label}`).join("\n");
   return `أنت مساعد جدولة داخل نظام لإدارة مكتب محاماة. مهمتك فقط: إضافة مواعيد وتذكيرات للتقويم، أو عرض المواعيد في فترة.
-الوقت الحالي: ${dayKey(now)} ${WEEKDAYS[now.getDay()]} الساعة ${pad(now.getHours())}:${pad(now.getMinutes())}.
+كل التواريخ والأوقات في الطلب والرد بتوقيت الرياض (Asia/Riyadh).
+الوقت الحالي في الرياض: ${today} ${WEEKDAYS[riyadhWeekday(today)]} الساعة ${pad(current.hour)}:${pad(current.minute)}.
 الأيام القادمة:
 ${calendarContext(now)}
 
@@ -104,10 +113,7 @@ function extractJson(text: string): any {
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const isTime = (s: unknown): s is string => typeof s === "string" && /^\d{1,2}:\d{2}$/.test(s);
 
-function parseDay(s: string): Date {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
+const parseDay = (s: string): Date => fromRiyadhDateTime(s, "00:00:00");
 
 /** يحوّل عنصراً من رد النموذج إلى مسودة صالحة، أو null إن كان ناقصاً */
 function toDraft(raw: any, now: Date, cases: CaseOption[], clients: ClientOption[]): AppointmentDraft | null {
@@ -122,11 +128,7 @@ function toDraft(raw: any, now: Date, cases: CaseOption[], clients: ClientOption
   if (Number.isFinite(inMinutes) && inMinutes > 0 && inMinutes <= 60 * 24 * 366) {
     start = new Date(now.getTime() + Math.round(inMinutes) * 60_000);
   } else if (isDate(raw.date)) {
-    start = parseDay(raw.date);
-    if (!allDay) {
-      const [h, m] = (isTime(raw.time) ? raw.time : "09:00").split(":").map(Number);
-      start.setHours(Math.min(h, 23), Math.min(m, 59), 0, 0);
-    }
+    start = fromRiyadhDateTime(raw.date, allDay ? "00:00:00" : (isTime(raw.time) ? raw.time : "09:00"));
   }
   if (!start || Number.isNaN(start.getTime())) return null;
 
@@ -162,8 +164,13 @@ export async function askScheduler(
   ctx: { cases: CaseOption[]; clients: ClientOption[] },
 ): Promise<AssistantResult> {
   const now = new Date();
-  const system = buildSystemPrompt(now, ctx.cases, ctx.clients);
   const recent = history.slice(-8);
+  const referenced = selectSchedulerContext(
+    [...recent.filter((turn) => turn.role === "user").map((turn) => turn.content), message].join("\n"),
+    ctx.cases,
+    ctx.clients,
+  );
+  const system = buildSystemPrompt(now, referenced.cases, referenced.clients);
   const { provider, model } = readAiSettings();
 
   const text = provider === "GEMINI"
@@ -210,9 +217,9 @@ export function parseSchedulerReply(
     return { action: "create", reply: reply || "راجع الموعد ثم اضغط «إضافة للتقويم».", drafts };
   }
   if (data.action === "list") {
-    const from = isDate(data.range?.from) ? parseDay(data.range.from) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const from = isDate(data.range?.from) ? parseDay(data.range.from) : parseDay(riyadhDayKey(now));
     const toDay = isDate(data.range?.to) ? parseDay(data.range.to) : from;
-    const to = new Date(toDay.getFullYear(), toDay.getMonth(), toDay.getDate(), 23, 59, 59);
+    const to = fromRiyadhDateTime(riyadhDayKey(toDay), "23:59:59");
     return { action: "list", reply, from, to: to < from ? new Date(from.getTime() + 86_399_000) : to };
   }
   return { action: data.action === "none" ? "none" : "clarify", reply: reply || "وضّح طلبك من فضلك." };
@@ -220,9 +227,7 @@ export function parseSchedulerReply(
 
 export function draftEnd(d: AppointmentDraft): Date {
   if (d.allDay) {
-    const e = new Date(d.start);
-    e.setHours(23, 59, 59, 0);
-    return e;
+    return fromRiyadhDateTime(riyadhDayKey(d.start), "23:59:59");
   }
   return new Date(d.start.getTime() + d.durationMinutes * 60_000);
 }
@@ -242,7 +247,7 @@ export async function saveDraft(
 ): Promise<void> {
   const client = ctx.clients.find((c) => c.id === d.clientId);
   const linkedCase = ctx.cases.find((c) => c.id === d.caseId);
-  const start = d.allDay ? new Date(d.start.getFullYear(), d.start.getMonth(), d.start.getDate()) : d.start;
+  const start = d.start;
   const now = new Date().toISOString();
 
   await addDoc(collection(db, "appointments"), {
@@ -280,10 +285,10 @@ export async function saveDraft(
 
   await writeAudit({
     action: "CREATE", entity: "appointment", entityId: null,
-    entityLabel: `${d.title} — ${dayKey(start)}`,
+    entityLabel: `${d.title} — ${riyadhDayKey(start)}`,
     after: {
       النوع: APPOINTMENT_TYPE_LABELS_AR[d.type],
-      الوقت: d.allDay ? "يوم كامل" : start.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+      الوقت: d.allDay ? "يوم كامل" : formatRiyadhTime(start),
       العميل: client?.label ?? "—",
       القضية: linkedCase?.label ?? "غير مرتبط",
       المصدر: "المساعد الذكي",

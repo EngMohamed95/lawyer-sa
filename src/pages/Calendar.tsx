@@ -29,6 +29,7 @@ import {
   startOfDay, startOfMonth, endOfMonth, startOfWeek, timeLabel,
   type CalendarEvent, type EventSource,
 } from "../lib/calendar";
+import { formatRiyadhDate, riyadhParts } from "../lib/riyadhTime";
 
 type ViewMode = "month" | "week" | "day" | "agenda";
 
@@ -423,7 +424,7 @@ function DayEventList({ events, onOpen, showDate = false }: {
               {e.subtitle && <span className="block text-xs text-gray-500 line-clamp-2 whitespace-pre-line">{e.subtitle}</span>}
               <span className="block text-[11px] text-gray-400 mt-0.5">
                 {SOURCE_LABELS_AR[e.source]}
-                {showDate && ` · ${new Date(e.start).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })}`}
+                {showDate && ` · ${formatRiyadhDate(e.start, { day: "numeric", month: "short" })}`}
                 {!e.allDay && ` · ${timeLabel(e.start)}`}
               </span>
             </span>
@@ -505,7 +506,7 @@ function DayView({
       ) : (
         <div>
           {hours.map((h) => {
-            const inHour = timed.filter((e) => new Date(e.start).getHours() === h);
+            const inHour = timed.filter((e) => riyadhParts(e.start).hour === h);
             return (
               <div key={h} className="flex border-b border-gray-100 min-h-[52px]">
                 <div className="w-16 shrink-0 p-2 text-xs text-gray-400 border-l border-gray-100 text-center">
@@ -616,7 +617,7 @@ function EventDetails({
             <div className="bg-gray-50 rounded-xl p-3">
               <p className="text-xs text-gray-500">التاريخ</p>
               <p className="font-bold text-ink">
-                {d.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                {formatRiyadhDate(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
               </p>
             </div>
             <div className="bg-gray-50 rounded-xl p-3">

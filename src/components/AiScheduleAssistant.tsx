@@ -20,6 +20,7 @@ import {
   askScheduler, draftEnd, reminderLabel, saveDraft, APPOINTMENTS_CHANGED_EVENT,
   type AppointmentDraft, type ChatTurn,
 } from "../lib/aiScheduler";
+import { formatRiyadhDate } from "../lib/riyadhTime";
 
 interface Msg {
   id: string;
@@ -39,7 +40,7 @@ const QUICK = [
 const newId = () => Math.random().toString(36).slice(2);
 
 const dateLabel = (d: Date) =>
-  d.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+  formatRiyadhDate(d, { weekday: "long", day: "numeric", month: "long" });
 
 /** التعرّف على الكلام من المتصفح (Chrome/Edge/Safari) — غير متاح في Firefox */
 function getRecognition(): any | null {
@@ -301,7 +302,7 @@ export default function AiScheduleAssistant({ onClose }: { onClose: () => void }
                           <p className="text-gray-500">{SOURCE_LABELS_AR[e.source]}{e.subtitle ? ` · ${e.subtitle}` : ""}</p>
                         </div>
                         <div className="text-left text-gray-600 shrink-0">
-                          <p>{new Date(e.start).toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "short" })}</p>
+                          <p>{formatRiyadhDate(e.start, { weekday: "short", day: "numeric", month: "short" })}</p>
                           <p>{e.allDay ? "يوم كامل" : timeLabel(e.start)}</p>
                         </div>
                       </div>
